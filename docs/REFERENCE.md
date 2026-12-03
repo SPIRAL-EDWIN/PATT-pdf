@@ -136,13 +136,7 @@ Passing automatic QA does **not** prove a page is completely or correctly transl
 
 ## Platforms
 
-| Platform | Status |
-|---|---|
-| Linux aarch64 (container), Python 3.10.12, PyMuPDF 1.28.2 and 1.25.2, Tesseract 4.1.1 | v0.3.8.dev0 tested offline (CPython 3.10.12, python-build-standalone 3.11.18/3.12.16), also under GBK/CP1252 locales and with simulated Windows console encodings (`docs/STATUS.md`) |
-| macOS arm64 | v0.3.5 on the user's Mac (macOS 27.2, Python 3.11.16 and 3.12.16, with and without Tesseract): full suite passed; editable install from a non-ASCII folder fails on 3.11 with a legacy locale (documented; diagnose with `tools/preflight.py`). **v0.3.6 not yet re-tested** |
-| Windows x64 | v0.3.5 on the user's PC (Windows 11, Python 3.12.10, code page 65001, with and without Tesseract): one test-tool failure (R01, fixed in v0.3.6), first install failed in a deep folder (R02, see `tools/install_check.py`); everything else passed. **v0.3.6 not yet re-tested**; cp936/cp1252 systems never tested |
-| GitHub CI | Default matrix since v0.3.8: Linux (x64, arm64) and macOS (arm64, Intel) only. Last run `c6c9ed5` (42487953018): Linux 4/4, macOS 3/3 passed; Windows 0/3 (test collection error, fixed in v0.3.8; Windows jobs then removed from this matrix). v0.3.8 not run |
-| Windows 11 x64 | native validation and outstanding limits in [STATUS.md](STATUS.md) |
+Windows 11 x64 uses the PowerShell installer. Linux and macOS use the shell installer. CI covers Windows Server 2025 x64 with Python 3.12 (with and without OCR), Linux x64/arm64, and macOS Intel/arm64. See [platform verification](STATUS.md) for native results and coverage limits.
 
 ## Development
 
@@ -191,9 +185,7 @@ PATT-PDF 是一套围绕现有机器翻译服务（DeepL）和两个离线后端
 - **Windows 长路径：**未开启 `LongPathsEnabled` 时，260 字符以上的路径会失败；请使用较短的目录。PATT-PDF 不修改注册表。
 
 **平台验证状态：**
-- macOS 和 Linux 由本项目维护；Windows 11 x64 的验证结果见 [STATUS.md](STATUS.md)。
-- 本版本（v0.3.8.dev0）只在 Linux aarch64 容器中测试过，尚未在 CI 和 Mac 上运行。默认 CI 只包含 Linux 和 macOS。
-- 上一个公开提交 `c6c9ed5` 的 CI（run 42487953018）：Linux 4/4、macOS 3/3 通过；Windows 3 个任务在测试收集阶段失败（本版已修复收集问题，并按分工从默认 CI 移除 Windows 任务）。
+Windows 11 x64 使用 PowerShell 安装器。CI 覆盖 Windows Server 2025 x64（Python 3.12，有、无 OCR）、Linux 和 macOS，实机验证见[状态报告](STATUS.md)。
 - 真实 PDF、真实翻译 API 均未验证。
 - **阶段尚未完成；阶段完成也不等于可用于生产。**
 

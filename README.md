@@ -14,6 +14,7 @@ and leaves figures, tables, rules and numbers in place.
 [![Status: experimental](https://img.shields.io/badge/status-experimental-orange)](docs/STATUS.md)
 [![Tests](https://github.com/SPIRAL-EDWIN/PATT-pdf/actions/workflows/tests.yml/badge.svg)](https://github.com/SPIRAL-EDWIN/PATT-pdf/actions/workflows/tests.yml)
 [![Python: ≥3.10](https://img.shields.io/badge/python-%E2%89%A53.10-blue)](pyproject.toml)
+[![Windows 11 x64](https://img.shields.io/badge/Windows_11_x64-PowerShell-blue)](docs/INSTALL.md#windows-11-x64)
 [![macOS: Homebrew](https://img.shields.io/badge/macOS-Homebrew-orange?logo=homebrew&logoColor=white)](docs/INSTALL.md)
 [![Linux](https://img.shields.io/badge/Linux-Debian%20%C2%B7%20Ubuntu-blue?logo=linux&logoColor=white)](docs/INSTALL.md)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-lightgrey)](LICENSE)
@@ -36,6 +37,20 @@ On the map, nine short labels were corrected by hand (<a href="#sample-pages">de
 
 ## Install
 
+### Windows 11 x64
+
+Open PowerShell in the project checkout with x64 Python 3.10 or later (tested with 3.12).
+
+```powershell
+.\install.ps1
+$patt = "$env:LOCALAPPDATA\PATT-PDF-App\patt-pdf.cmd"
+& $patt doctor
+```
+
+Chinese rendering needs the regular and bold Noto Sans and Serif CJK SC faces. Scanned pages also need Tesseract and English language data. [Setup, upgrade and uninstall](docs/INSTALL.md#windows-11-x64).
+
+### macOS and Linux
+
 macOS and Linux, one command:
 
 ```bash
@@ -51,6 +66,14 @@ The installer works in five numbered steps and shows what each one downloads, ho
 Details, manual steps and uninstall: [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Use
+
+In Windows PowerShell, after configuring your DeepL key, try the first three pages.
+
+```powershell
+& "$env:LOCALAPPDATA\PATT-PDF-App\patt-pdf.cmd" run ".\paper.pdf" --pages 1-3
+```
+
+On macOS and Linux:
 
 ```bash
 export DEEPL_AUTH_KEY=...            # your own DeepL API key

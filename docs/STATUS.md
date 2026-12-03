@@ -10,7 +10,7 @@ PATT-PDF is **experimental**: a development pre-release, usable from the command
 | **macOS** (one Apple Silicon Mac, macOS 27.2.1, system bash 3.2.57, CPython 3.12.16) | four check rounds (§0-R2 to §0-R6). The last one, on `d7be60a`: 482 passed / 3 skipped, installer and offline workflow passed, two findings on the map page. **The fixes for those findings (this version) have not been run on macOS.** Checked earlier: `run`, `--pages`, progress, parallel planning, interrupt and resume, Preview checks, the installer in five locales |
 | **Installer** | from a local checkout on Linux and macOS, with pip and with uv, mirror and official sources. **Homebrew path run once on that Mac** (§0-R5): fonts installed, then skipped when present; Homebrew downloads came from the mirror |
 | **Real documents** | seven public documents, 14 pages, with DeepL on Linux: 2 pass, 5 review, 7 fail (§0-Q). Layout regressions on the same documents without a translation service: 16 tests, Linux and macOS |
-| **GitHub Actions** | last run on `c6c9ed5`: Linux 4/4, macOS 3/3. **No run yet for any later commit**, including this version; two steps are new (real documents, macOS system bash) |
+| **GitHub Actions** | Windows x64 (Python 3.12 with and without OCR), Linux x64/arm64 and macOS Intel/arm64. [Workflow runs](https://github.com/SPIRAL-EDWIN/PATT-pdf/actions/workflows/tests.yml) |
 | **Windows** | Windows 11 x64, native PowerShell, CPython 3.12.13, OCR on and off. See the local candidate results below. |
 
 **Not verified:** Intel Macs; a Mac without Homebrew (the installer would install Homebrew after asking); Fedora, Arch and openSUSE packages; Python 3.11 for this version; a download of a Tesseract bottle through the mirror (it was already installed); scanned pages and the OCR path on real documents; long documents end to end; any language pair other than English → Simplified Chinese.
@@ -30,7 +30,7 @@ Local working tree on `windows-adaptation`, based on `1324a152513a32b261839958a4
 | Toolchain | PyMuPDF 1.28.2, NumPy 2.5.5, fontTools 4.69.1, OpenCV headless 5.1.0.95, pytest 9.2.0, Tesseract 5.5.3.20260724 with `eng`. Four static Noto CJK SC OTF faces supplied locally. |
 | Windows installer | Installed and upgraded in a folder with spaces and Chinese characters. A failed dependency install retained the working launcher. Uninstall retained an unrelated file and refused an unmanaged directory. Exit 2 on install/upgrade was the expected long-path warning. |
 | Linux regression | WSL2 Ubuntu x64, isolated CPython 3.14.4, no Tesseract, supplied Noto fonts. 479 passed, 26 skipped. Two Python 3.14 deprecation warnings arose from the Unix installer's pseudo-terminal tests. |
-| Hosted CI and macOS | Workflow parsed and 11 workflow checks passed locally. The matrix adds Windows Server 2025 x64/Python 3.12 with and without OCR. Hosted Actions and macOS execution of this diff remain outstanding. |
+| Hosted CI and macOS | Workflow parsed and 11 workflow checks passed locally. The matrix adds Windows Server 2025 x64/Python 3.12 with and without OCR. [PR #1 checks](https://github.com/SPIRAL-EDWIN/PATT-pdf/pull/1/checks) record hosted results for each revision. Both Windows jobs on c709c75 passed installer checks and failed the Ctrl+C regression when the render exited normally. The test now enables Ctrl+C in its private console even when its parent ignores that event. |
 
 ### Scenario evidence
 
@@ -48,7 +48,7 @@ Use a fresh x64 Python 3.12 virtual environment in a short writable path. In tha
 
 The default deeply nested sandbox temporary directory reproduced pip's WinError 3 during the baseline build. A short session-local TEMP/TMP allowed the regular installation. CPython 3.12 build isolation also required running the build with ordinary user filesystem access outside the desktop sandbox. No registry settings were changed.
 
-Two uncached Windows builds using setuptools 84.2.1, pip 25.0.1 and `SOURCE_DATE_EPOCH=1794633464` produced the same `patt_pdf-0.4.4.dev0-py3-none-any.whl`. To repeat, provide that setuptools wheel via `PIP_FIND_LINKS`, set `PIP_NO_INDEX=1`, then run `python -m pip wheel --no-deps --no-cache-dir --wheel-dir dist .`. SHA-256: `dd1279a0cb3c7bf8d18f19f4721703ce29ef190b1df194103df24aae24f22035`.
+For the original c709c75 candidate, two uncached Windows builds using setuptools 84.2.1, pip 25.0.1 and `SOURCE_DATE_EPOCH=1794633464` produced the same `patt_pdf-0.4.4.dev0-py3-none-any.whl`. To repeat, provide that setuptools wheel via `PIP_FIND_LINKS`, set `PIP_NO_INDEX=1`, then run `python -m pip wheel --no-deps --no-cache-dir --wheel-dir dist .`. SHA-256: `dd1279a0cb3c7bf8d18f19f4721703ce29ef190b1df194103df24aae24f22035`.
 
 The tests used synthetic documents and offline translation. The public corpus was absent. Actual Windows ARM64, a cp1252 system locale, network-share I/O and a live translation service were outside the observed coverage. Concurrent cache appends are protected; launch separate top-level jobs with separate output/state directories when they can target the same PDF.
 

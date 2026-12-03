@@ -14,6 +14,7 @@ PATT-PDF 把中文译文放回英文原来的位置，<br>
 [![Status: experimental](https://img.shields.io/badge/status-experimental-orange)](docs/STATUS.md)
 [![Tests](https://github.com/SPIRAL-EDWIN/PATT-pdf/actions/workflows/tests.yml/badge.svg)](https://github.com/SPIRAL-EDWIN/PATT-pdf/actions/workflows/tests.yml)
 [![Python: ≥3.10](https://img.shields.io/badge/python-%E2%89%A53.10-blue)](pyproject.toml)
+[![Windows 11 x64](https://img.shields.io/badge/Windows_11_x64-PowerShell-blue)](docs/INSTALL.zh-CN.md#windows-11-x64)
 [![macOS: Homebrew](https://img.shields.io/badge/macOS-Homebrew-orange?logo=homebrew&logoColor=white)](docs/INSTALL.zh-CN.md)
 [![Linux](https://img.shields.io/badge/Linux-Debian%20%C2%B7%20Ubuntu-blue?logo=linux&logoColor=white)](docs/INSTALL.zh-CN.md)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-lightgrey)](LICENSE)
@@ -36,6 +37,20 @@ PATT-PDF 把中文译文放回英文原来的位置，<br>
 
 ## 安装
 
+### Windows 11 x64
+
+在项目源码目录打开 PowerShell，使用 x64 Python 3.10 或更高版本（已验证 3.12）。
+
+```powershell
+.\install.ps1
+$patt = "$env:LOCALAPPDATA\PATT-PDF-App\patt-pdf.cmd"
+& $patt doctor
+```
+
+中文排版需要 Noto Sans 和 Serif CJK SC 的常规及粗体字形；扫描件还需要 Tesseract 和英文语言数据。 [配置、升级与卸载](docs/INSTALL.zh-CN.md#windows-11-x64).
+
+### macOS 与 Linux
+
 macOS 与 Linux，一行命令：
 
 ```bash
@@ -51,6 +66,14 @@ curl -fsSL https://raw.githubusercontent.com/SPIRAL-EDWIN/PATT-pdf/main/install.
 详细说明、手动安装与卸载见 [docs/INSTALL.zh-CN.md](docs/INSTALL.zh-CN.md)。
 
 ## 使用
+
+Windows PowerShell 中，配置好 DeepL 密钥后可以先翻译三页。
+
+```powershell
+& "$env:LOCALAPPDATA\PATT-PDF-App\patt-pdf.cmd" run ".\paper.pdf" --pages 1-3
+```
+
+macOS 和 Linux：
 
 ```bash
 export DEEPL_AUTH_KEY=...            # 你自己的 DeepL API 密钥
@@ -107,7 +130,7 @@ PATT-PDF 仍是实验性项目，目前做不到以下几点：
 - **样式：**段落内的斜体和链接颜色会丢失。
 - **表格与公式：**表格按单元格原位翻译，但不重排；公式可能出错。
 - **界面：**只有命令行。
-- **平台：**已在 Linux（aarch64）和一台 Apple Silicon Mac 上核查，包括通过 Homebrew 的完整安装。尚未验证：Intel Mac、没有 Homebrew 的 Mac、Fedora/Arch/openSUSE 的软件包。Windows 11 x64 可用 PowerShell 安装，详见[安装说明](docs/INSTALL.md#windows-11-x64)。
+- **平台：**已在 Linux（aarch64）和一台 Apple Silicon Mac 上核查，包括通过 Homebrew 的完整安装。尚未验证：Intel Mac、没有 Homebrew 的 Mac、Fedora/Arch/openSUSE 的软件包。Windows 11 x64 可用 PowerShell 安装，详见[安装说明](docs/INSTALL.zh-CN.md#windows-11-x64)。
 
 ## 隐私与费用
 
