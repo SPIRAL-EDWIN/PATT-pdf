@@ -42,7 +42,7 @@ def test_script_is_present_and_strict():
     assert t.startswith("#!/usr/bin/env bash\n")
     assert "set -euo pipefail" in t
     assert t.rstrip().endswith('main "$@"'), "the script must be wrapped in main() so a truncated download runs nothing"
-    assert "\r" not in t, "LF line endings only (the file is run by bash)"
+    assert b"\r" not in SCRIPT.read_bytes(), "LF line endings only (the file is run by bash)"
     if sys.platform != "win32":
         assert os.access(SCRIPT, os.X_OK)
 
@@ -588,3 +588,18 @@ def test_fonts_that_are_already_installed_are_not_downloaded_again(tmp_path):
         (tmp_path / "uv.log").write_text("", encoding="utf-8")
         rc, out = _mac_install(tmp_path, "--mirror", "official", env=env, name="m2")
         assert rc == 0 and any("--cask font-noto-sans-cjk font-noto-serif-cjk" in l for l in _log(tmp_path).splitlines())
+
+
+@pytest.mark.skipif(os.name != "nt", reason="native Windows installer")
+@pytest.mark.parametrize("mode", [[], ["-Uninstall"]], ids=["install", "uninstall"])
+def test_windows_installer_preserves_unmanaged_directory(tmp_path, mode):
+    prefix = tmp_path / "应用 folder"
+    prefix.mkdir()
+    sentinel = prefix / "user.txt"
+    sentinel.write_bytes(b"keep")
+    result = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-File",
+                             str(ROOT / "install.ps1"), "-InstallDir", str(prefix),
+                             "-Python", sys.executable, *mode], capture_output=True, timeout=60)
+    assert result.returncode == 1
+    assert b"Unmanaged directory" in result.stderr
+    assert list(prefix.iterdir()) == [sentinel] and sentinel.read_bytes() == b"keep"

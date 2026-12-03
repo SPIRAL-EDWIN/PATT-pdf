@@ -107,7 +107,7 @@ PATT-PDF 仍是实验性项目，目前做不到以下几点：
 - **样式：**段落内的斜体和链接颜色会丢失。
 - **表格与公式：**表格按单元格原位翻译，但不重排；公式可能出错。
 - **界面：**只有命令行。
-- **平台：**已在 Linux（aarch64）和一台 Apple Silicon Mac 上核查，包括通过 Homebrew 的完整安装。尚未验证：Intel Mac、没有 Homebrew 的 Mac、Fedora/Arch/openSUSE 的软件包。Windows 由协作者单独维护。
+- **平台：**已在 Linux（aarch64）和一台 Apple Silicon Mac 上核查，包括通过 Homebrew 的完整安装。尚未验证：Intel Mac、没有 Homebrew 的 Mac、Fedora/Arch/openSUSE 的软件包。Windows 11 x64 可用 PowerShell 安装，详见[安装说明](docs/INSTALL.md#windows-11-x64)。
 
 ## 隐私与费用
 

@@ -107,7 +107,7 @@ PATT-PDF is experimental. Today it does not do the following:
 - **Styles:** italics and link colours inside a paragraph are lost.
 - **Tables and formulas:** table cells are translated in place but not re-flowed; formulas can break.
 - **Interface:** command line only.
-- **Platforms:** checked on Linux (aarch64) and on one Apple Silicon Mac, including a full install through Homebrew. Not verified: Intel Macs, a Mac without Homebrew, Fedora/Arch/openSUSE packages. Windows is maintained separately.
+- **Platforms:** checked on Linux (aarch64) and on one Apple Silicon Mac, including a full install through Homebrew. Not verified: Intel Macs, a Mac without Homebrew, Fedora/Arch/openSUSE packages. For Windows 11 x64, use the [PowerShell installation instructions](docs/INSTALL.md#windows-11-x64).
 
 ## Privacy and cost
 

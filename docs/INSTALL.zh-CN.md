@@ -77,7 +77,7 @@ patt-pdf doctor
 <details>
 <summary><b>Windows</b></summary>
 
-> Windows 由一位 Windows 协作者开发和测试；本版本**未在 Windows 上验证**。以下步骤仅供参考。
+> Windows 11 x64 可以在检出的项目目录运行 `.\install.ps1`。用 `-InstallDir` 指定目录，重新执行即可升级，用 `-Uninstall` 卸载。详见 [PowerShell 安装说明](INSTALL.md#windows-11-x64)。以下为自行管理虚拟环境的安装方式。
 
 从 [Noto CJK releases](https://github.com/notofonts/noto-cjk/releases) 下载静态 SC OTF 字体并为当前用户安装，或放入文件夹后设置 `PATT_PDF_FONT_SOURCE`。标准安装还需安装带英文数据的 [Tesseract](https://github.com/UB-Mannheim/tesseract/wiki)。在 PowerShell 中运行：
 
