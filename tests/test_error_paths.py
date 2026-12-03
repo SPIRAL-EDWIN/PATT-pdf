@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
 import sys
 
 import pymupdf
@@ -122,23 +123,21 @@ def test_locked_output_is_reported_and_batch_continues(batch, fonts_ready, monke
 
 @pytest.mark.skipif(sys.platform != "win32", reason="native Windows share-mode lock (CreateFileW without FILE_SHARE_DELETE)")
 def test_native_windows_lock(batch, fonts_ready, capsys):
-    import ctypes
-    from ctypes import wintypes
     s, st, tm = batch["in"], batch["st"], batch["tm"]
     cli("plan", s, "--state", st, "--no-ocr", "--files", "table.pdf")
     cli("translate", s, "--state", st, "--backend", "manual", "--manual-tm", tm, "--max-chars", 9999, "--files", "table.pdf")
     assert cli("render", s, "--state", st, "--backend", "manual", "--manual-tm", tm, "--files", "table.pdf") == 0
     out_pdf = st / "out" / "table.pdf"; before = sha(out_pdf)
-    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    k32.CreateFileW.restype = wintypes.HANDLE
-    h = k32.CreateFileW(str(out_pdf), 0x80000000, 0x1, None, 3, 0x80, None)   # GENERIC_READ, FILE_SHARE_READ
-    assert h != wintypes.HANDLE(-1).value
-    try:
-        capsys.readouterr()
-        rc = cli("render", s, "--state", st, "--backend", "manual", "--manual-tm", tm, "--files", "table.pdf")
-        out = capsys.readouterr().out
-    finally:
-        k32.CloseHandle(h)
+    reader = "import sys; f=open(sys.argv[1], 'rb'); print('ready', flush=True); sys.stdin.readline(); f.close()"
+    with subprocess.Popen([sys.executable, "-c", reader, str(out_pdf)],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE) as viewer:
+        try:
+            assert viewer.stdout.readline().strip() == b"ready"
+            capsys.readouterr()
+            rc = cli("render", s, "--state", st, "--backend", "manual", "--manual-tm", tm, "--files", "table.pdf")
+            out = capsys.readouterr().out
+        finally:
+            viewer.communicate(input=b"\n", timeout=15)
     assert rc == 1 and "in use" in out and "KeyError" not in out
     assert sha(out_pdf) == before and not list((st / "out").glob(".tmp-*"))
 
@@ -212,3 +211,12 @@ def test_opencv_missing_is_page_not_processed_not_a_page_error(corpus, tmp_path,
     plan = json.loads(ws.plan_path("scanned.pdf").read_text(encoding="utf-8"))
     note = plan["pages"][0]["notes"][0]["skipped"]
     assert "cv2" in note and "opencv-python-headless" in note
+
+
+def test_empty_input_diagnostic_keeps_the_local_path_private(tmp_path, capsys):
+    source = tmp_path / "private_input_marker"
+    source.mkdir()
+    assert cli("plan", source, "--state", tmp_path / "state") == 1
+    message = capsys.readouterr().err
+    assert "no PDF files" in message
+    assert "private_input_marker" not in message

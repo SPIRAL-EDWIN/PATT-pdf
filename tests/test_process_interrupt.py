@@ -1,4 +1,4 @@
-"""Real process interruption on POSIX (Linux, macOS): a running `patt-pdf` is stopped with
+"""Real process interruption on Windows, Linux and macOS: a running `patt-pdf` is stopped with
 SIGINT (Ctrl+C) or SIGKILL (power loss / OOM killer) in the middle of a batch, then the same
 command is run again. Expected:
 * the source PDFs are unchanged (byte-identical);
@@ -6,7 +6,7 @@ command is run again. Expected:
   either absent or complete and parseable; no `.tmp-*` leftovers are counted as results;
 * the re-run finishes with the normal exit code and only redoes what was missing;
 * SIGINT exits non-zero and does not print a misleading success.
-Windows has no SIGINT/SIGKILL semantics for child processes in this form; it is not covered here.
+Windows exercises Ctrl+C in a private console and abrupt termination via Popen.terminate().
 
 The batch is slowed down by a test-only sitecustomize (sleep inside render_file), so the signal
 lands mid-batch deterministically. Synthetic fixtures only, offline manual backend.
@@ -24,8 +24,6 @@ import time
 from pathlib import Path
 
 import pytest
-
-pytestmark = pytest.mark.skipif(os.name != "posix", reason="POSIX signals (Linux/macOS); Windows not covered")
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = ("toc.pdf", "table.pdf", "financial.pdf", "rotated.pdf", "报告 2026 – résumé.pdf")
@@ -72,7 +70,15 @@ def _render_cmd(b):
 def _interrupt_after(b, sig, n_started):
     """Start render, wait until n_started files have begun, then send `sig`."""
     env = dict(b["env"], PATT_TEST_SLOW_RENDER="0.8")
-    p = subprocess.Popen(_render_cmd(b), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env)
+    flags = 0
+    startup = None
+    if os.name == "nt" and sig == signal.SIGINT:
+        flags = subprocess.CREATE_NEW_CONSOLE
+        startup = subprocess.STARTUPINFO()
+        startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        startup.wShowWindow = subprocess.SW_HIDE
+    p = subprocess.Popen(_render_cmd(b), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
+                         creationflags=flags, startupinfo=startup)
     seen, out = 0, []
     t0 = time.time()
     while seen < n_started and time.time() - t0 < 120:
@@ -82,7 +88,32 @@ def _interrupt_after(b, sig, n_started):
         out.append(line)
         seen += "SLOW-RENDER-START" in line
     time.sleep(0.3)                                   # inside the sleep of file n_started
-    p.send_signal(sig)
+    assert seen == n_started, "".join(out)
+    if flags:
+        # Deliver Ctrl+C only to the isolated console. The test runner stays attached to its own.
+        sender = """
+import ctypes, sys
+k = ctypes.WinDLL("kernel32", use_last_error=True)
+k.FreeConsole()
+for ok in (lambda: k.AttachConsole(int(sys.argv[1])),
+           lambda: k.SetConsoleCtrlHandler(None, True),
+           lambda: k.GenerateConsoleCtrlEvent(0, 0)):
+    if not ok():
+        raise ctypes.WinError(ctypes.get_last_error())
+"""
+        try:
+            subprocess.run([sys.executable, "-c", sender, str(p.pid)], check=True,
+                           creationflags=subprocess.CREATE_NO_WINDOW, timeout=15, stderr=subprocess.PIPE)
+        except (OSError, subprocess.SubprocessError) as error:
+            p.kill()
+            p.communicate()
+            if isinstance(error, subprocess.CalledProcessError):
+                raise AssertionError(error.stderr) from error
+            raise
+    elif sig is None:
+        p.terminate()
+    else:
+        p.send_signal(sig)
     rest, _ = p.communicate(timeout=120)
     return p.returncode, "".join(out) + rest.decode("utf-8", "replace")
 
@@ -107,9 +138,13 @@ def _state_is_consistent(b):
 # Signal NAMES, resolved inside the test: Windows' signal module has no SIGKILL, and
 # parametrize arguments are evaluated at collection time, so `signal.SIGKILL` here broke
 # collection of the whole suite on Windows (CI run 42487953018). On POSIX both still run.
-@pytest.mark.parametrize("signame", ["SIGINT", "SIGKILL"])
+@pytest.mark.parametrize("signame", [
+    "SIGINT",
+    pytest.param("SIGKILL", marks=pytest.mark.skipif(os.name != "posix", reason="POSIX signal")),
+    pytest.param("TerminateProcess", marks=pytest.mark.skipif(os.name != "nt", reason="Windows process termination")),
+])
 def test_interrupted_render_leaves_consistent_state_and_resumes(batch, signame):
-    sig = getattr(signal, signame)
+    sig = None if signame == "TerminateProcess" else getattr(signal, signame)
     rc, out = _interrupt_after(batch, sig, n_started=3)
     assert rc != 0, out[-1500:]                                         # never reported as success
     if sig == signal.SIGINT:
@@ -125,7 +160,7 @@ def test_interrupted_render_leaves_consistent_state_and_resumes(batch, signame):
     for f in FILES:
         q = json.loads((batch["state"] / "qa" / f"{f}.json").read_text(encoding="utf-8"))
         assert q["status"] in ("pass", "review"), (f, q["status"])
-    assert not list((batch["state"] / "out").glob(".tmp-*")) or sig == signal.SIGKILL
+    assert not list((batch["state"] / "out").glob(".tmp-*")) or signame in ("SIGKILL", "TerminateProcess")
     leftovers = list((batch["state"] / "out").glob(".tmp-*"))
-    print(f"{sig.name}: before={len(done_before)} after={len(done_after)} tmp-leftovers={len(leftovers)}")
+    print(f"{signame}: before={len(done_before)} after={len(done_after)} tmp-leftovers={len(leftovers)}")
     assert {f: _sha(batch["src"] / f) for f in FILES} == batch["hashes"]
