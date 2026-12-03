@@ -1,6 +1,6 @@
-# Status of v0.4.4.dev0 (2026-11-14)
+# Status of v0.4.4.dev0 (updated 2026-12-03)
 
-PATT-PDF is **experimental**: a development pre-release, usable from the command line on macOS and Linux, with known limits. This page says what has actually been run, where, and what has not. The sections below the summary are the working record, newest first; they are detailed on purpose.
+PATT-PDF is **experimental**: a development pre-release, usable from the command line on Windows 11 x64, macOS and Linux, with known limits. This page says what has actually been run, where, and what has not. The sections below the summary are the working record, newest first; they are detailed on purpose.
 
 ## At a glance
 
@@ -11,13 +11,46 @@ PATT-PDF is **experimental**: a development pre-release, usable from the command
 | **Installer** | from a local checkout on Linux and macOS, with pip and with uv, mirror and official sources. **Homebrew path run once on that Mac** (§0-R5): fonts installed, then skipped when present; Homebrew downloads came from the mirror |
 | **Real documents** | seven public documents, 14 pages, with DeepL on Linux: 2 pass, 5 review, 7 fail (§0-Q). Layout regressions on the same documents without a translation service: 16 tests, Linux and macOS |
 | **GitHub Actions** | last run on `c6c9ed5`: Linux 4/4, macOS 3/3. **No run yet for any later commit**, including this version; two steps are new (real documents, macOS system bash) |
-| **Windows** | maintained by a separate collaborator; **not verified for this version** (§0-WIN) |
+| **Windows** | Windows 11 x64, native PowerShell, CPython 3.12.13, OCR on and off. See the local candidate results below. |
 
-**Not verified:** Intel Macs; a Mac without Homebrew (the installer would install Homebrew after asking); Fedora, Arch and openSUSE packages; Python 3.11 and 3.13 for this version; a download of a Tesseract bottle through the mirror (it was already installed); scanned pages and the OCR path on real documents; long documents end to end; any language pair other than English → Simplified Chinese.
+**Not verified:** Intel Macs; a Mac without Homebrew (the installer would install Homebrew after asking); Fedora, Arch and openSUSE packages; Python 3.11 for this version; a download of a Tesseract bottle through the mirror (it was already installed); scanned pages and the OCR path on real documents; long documents end to end; any language pair other than English → Simplified Chinese.
 
 **What changed in 0.4.4 compared with the code checked on macOS (`d7be60a`, 0.4.3.dev0):** the layout engine (`patt-0.4-e3`, §0-R6): labels next to text that follows a curve, place names set in two centred lines, numbered legends; the showcase images; documentation. The installer is unchanged.
 
-**Scope.** macOS and Linux are maintained here. Windows development and native testing are done by a Windows collaborator; the Windows code paths, tests and retest prompt stay in the repository, and the default CI matrix does not run Windows jobs.
+## Windows native candidate (2026-12-03)
+
+Local working tree on `windows-adaptation`, based on `1324a152513a32b261839958a42471ae67cd98d1`. Windows 11 build 26300, AMD64, Windows PowerShell 5.1.26100.9818, standard user, cp936, long paths disabled. The earlier Windows handovers below describe older snapshots. This checkout already had one shared PDF engine, OS-specific discovery and path handling, an offline fixture suite, and Windows steps in CI without active Windows matrix entries.
+
+| Native check | Result |
+|---|---|
+| Original checkout, CPython 3.13.18 | 497 collected. 436 passed, 1 failed, 57 skipped, 3 fixture errors. All four problems were in preflight tests. |
+| Candidate, CPython 3.13.18, Tesseract enabled | 449 passed, 56 skipped in the ordinary user environment. The desktop sandbox rejected two PowerShell launches before script execution (447 passed, 2 failed, 56 skipped there). The offline install test had no supplied setuptools wheel in this comparison. |
+| Candidate, CPython 3.12.13, Tesseract enabled | 505 collected. 450 passed, 55 skipped. |
+| Candidate, CPython 3.12.13, Tesseract explicitly unavailable | 445 passed, 60 skipped. |
+| Toolchain | PyMuPDF 1.28.2, NumPy 2.5.5, fontTools 4.69.1, OpenCV headless 5.1.0.95, pytest 9.2.0, Tesseract 5.5.3.20260724 with `eng`. Four static Noto CJK SC OTF faces supplied locally. |
+| Windows installer | Installed and upgraded in a folder with spaces and Chinese characters. A failed dependency install retained the working launcher. Uninstall retained an unrelated file and refused an unmanaged directory. Exit 2 on install/upgrade was the expected long-path warning. |
+| Linux regression | WSL2 Ubuntu x64, isolated CPython 3.14.4, no Tesseract, supplied Noto fonts. 479 passed, 26 skipped. Two Python 3.14 deprecation warnings arose from the Unix installer's pseudo-terminal tests. |
+| Hosted CI and macOS | Workflow parsed and 11 workflow checks passed locally. The matrix adds Windows Server 2025 x64/Python 3.12 with and without OCR. Hosted Actions and macOS execution of this diff remain outstanding. |
+
+### Scenario evidence
+
+| Scenarios | Verification |
+|---|---|
+| W01, W03–W06, W15–W17 | From another working directory, the installed CLI translated a synthetic two-page PDF in a Chinese path using the offline manual backend. The PDF reopened with the original page count and source hash. Both translated sentences were visible. The embedded TrueType subsets contained the required characters and fewer than 500 glyphs. Image and equation regions matched the source pixel for pixel. |
+| W02, W07, W08 | The scanned fixture produced the expected Chinese text with English OCR. Missing-font tests checked the source/cache guidance. A nonexistent configured Tesseract path disabled OCR even with the executable available elsewhere. The native discovery probe also found the executable via PATH. English recognition and a forced timeout in a Chinese temporary path both left the temporary image directory empty. |
+| W09–W11 | Ctrl+C in a private Windows console and abrupt process termination both interrupted a real render. The next run reopened the state and completed the batch with original hashes intact. Parallel OCR planning matched serial planning. Four independent processes wrote and reopened all 160 distinct cache entries. |
+| W12–W14, W18 | The suite checks an existing unrelated output, a PDF held open by a separate reader process, damaged and encrypted PDFs, and missing keys. Locked output retained its previous hash, returned a failure code and left no temporary PDF. Offline API tests used synthetic credentials. |
+| Path limits | With long paths disabled a 314-character ordinary input directory failed with the short-path/extended-path hint. Its extended-path form planned both pages. UNC formatting was unit tested. A live network share was unavailable. |
+
+### Reproduction
+
+Use a fresh x64 Python 3.12 virtual environment in a short writable path. In that environment run `python -m pip install ".[dev]"`, `patt-pdf fonts`, `patt-pdf doctor`, `python -m pytest --collect-only -q`, `python -m pytest -q -rs` and `python -m pyflakes src tests tools`. Supply local Noto fonts and the Tesseract executable as described in [INSTALL.md](INSTALL.md#windows-11-x64). Provide a local setuptools wheel (70.1 or newer) via `PATT_TEST_WHEELHOUSE` to exercise the offline installation test. Repeat pytest with `PATT_PDF_TESSERACT` pointing to a nonexistent executable for the no-OCR run.
+
+The default deeply nested sandbox temporary directory reproduced pip's WinError 3 during the baseline build. A short session-local TEMP/TMP allowed the regular installation. CPython 3.12 build isolation also required running the build with ordinary user filesystem access outside the desktop sandbox. No registry settings were changed.
+
+Two uncached Windows builds using setuptools 84.2.1, pip 25.0.1 and `SOURCE_DATE_EPOCH=1794633464` produced the same `patt_pdf-0.4.4.dev0-py3-none-any.whl`. To repeat, provide that setuptools wheel via `PIP_FIND_LINKS`, set `PIP_NO_INDEX=1`, then run `python -m pip wheel --no-deps --no-cache-dir --wheel-dir dist .`. SHA-256: `dd1279a0cb3c7bf8d18f19f4721703ce29ef190b1df194103df24aae24f22035`.
+
+The tests used synthetic documents and offline translation. The public corpus was absent. Actual Windows ARM64, a cp1252 system locale, network-share I/O and a live translation service were outside the observed coverage. Concurrent cache appends are protected; launch separate top-level jobs with separate output/state directories when they can target the same PDF.
 
 ## 0-R6. macOS check of d7be60a (v0.4.3.dev0): not pushed; two findings on the map page (2026-11-14)
 

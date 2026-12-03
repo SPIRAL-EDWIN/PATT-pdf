@@ -2,12 +2,7 @@
 # The test suite itself is offline. One extra step on two jobs (matrix.corpus) downloads seven
 # public documents listed in tests/corpus/MANIFEST.json and runs layout regressions on them.
 #
-# SCOPE (user decision, 2026-11-08): this default matrix covers Linux and macOS only. Windows
-# development and native testing are done by a Windows collaborator; the Windows matrix entries
-# were removed from THIS workflow (not from the project). The Windows-only steps below stay,
-# guarded by `runner.os == 'Windows'`, so a Windows job can be re-added by adding matrix entries
-# (former entries: windows-2025 py3.12 ocr=true, windows-2025 py3.13 ocr=false,
-# windows-11-arm py3.12 ocr=false extras=dev). Windows is NOT verified by this workflow.
+# Windows x64 exercises both OCR configurations on Python 3.12.
 #
 # Runs so far: ca38a93 (42396678823) Linux 3/3, macOS 4/4, Windows 0/3; 07ed2df (42459411475)
 # 10/10; ae9c671 (42480633442) 5/10; c6c9ed5 (42487953018) Linux 4/4, macOS 3/3, Windows 0/3
@@ -51,6 +46,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - {os: windows-2025, python: "3.12", ocr: false}
+          - {os: windows-2025, python: "3.12", ocr: true}
           # with OCR (Tesseract + eng), one per OS/CPU
           - {os: ubuntu-24.04,     python: "3.12", ocr: true, corpus: true}
           - {os: ubuntu-24.04-arm, python: "3.12", ocr: true}
@@ -118,6 +115,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           choco install tesseract -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "Tesseract installation failed ($LASTEXITCODE)." }
           $exe = 'C:\Program Files\Tesseract-OCR\tesseract.exe'
           if (-not (Test-Path $exe)) { throw "tesseract.exe not found after install" }
           "PATT_PDF_TESSERACT=$exe" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
@@ -143,6 +141,7 @@ jobs:
           patt-pdf --version
           patt-pdf fonts
           rc=0; patt-pdf doctor || rc=$?
+          test "$rc" = 0 || test "$rc" = 2
           echo "doctor exit code: $rc (2 = warnings such as missing fonts; informational here)"
       - name: Lint
         run: python -m pyflakes src tests tools
@@ -180,6 +179,19 @@ jobs:
           test "$rc" = "$expected"
           "$RUNNER_TEMP/patt-pdf-bin32/patt-pdf" --version
           /bin/bash install.sh --uninstall --prefix "$RUNNER_TEMP/patt-pdf-home32" --bin-dir "$RUNNER_TEMP/patt-pdf-bin32"
+      - name: PowerShell install, upgrade and uninstall (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $prefix = Join-Path $env:RUNNER_TEMP 'patt app'
+          foreach ($attempt in 1..2) {
+            & .\install.ps1 -InstallDir $prefix -Python (Get-Command python.exe).Source
+            if ($LASTEXITCODE -notin 0, 2) { throw "Install failed on attempt $attempt" }
+            & (Join-Path $prefix 'patt-pdf.cmd') --version
+            if ($LASTEXITCODE -ne 0) { throw 'Installed CLI failed' }
+          }
+          & .\install.ps1 -InstallDir $prefix -Uninstall
+          if ($LASTEXITCODE -ne 0 -or (Test-Path -LiteralPath $prefix)) { throw 'Uninstall failed' }
       - name: Install preflight (standard library only, started with -S; must report a healthy env)
         run: python -S tools/preflight.py
       - name: PowerShell retest wrapper self-test (Windows)

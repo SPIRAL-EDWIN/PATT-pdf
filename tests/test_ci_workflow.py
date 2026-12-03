@@ -56,23 +56,20 @@ def test_shells_are_explicit(wf):
     assert "|| true" not in WF.read_text(encoding="utf-8")
 
 
-def test_linux_and_macos_targets_are_kept_windows_is_out_of_this_matrix(wf):
-    """Scope decision (2026-11-08): the default matrix covers Linux and macOS (both CPU types each);
-    Windows is developed and tested by a Windows collaborator. Windows support is not removed from
-    the project: the Windows-only steps stay (guarded by runner.os) so entries can be re-added.
-    Nothing may be hidden with continue-on-error."""
+def test_platform_targets_cover_windows_x64_with_and_without_ocr(wf):
     inc = wf["jobs"]["test"]["strategy"]["matrix"]["include"]
     oses = {e["os"] for e in inc}
     assert {"ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "macos-15-intel"} <= oses
-    assert not any(o.startswith("windows") for o in oses)
+    windows = [e for e in inc if e["os"] == "windows-2025" and e["python"] == "3.12"]
+    assert {e["ocr"] for e in windows} == {False, True}
     assert {"3.10", "3.11", "3.12", "3.13"} <= {e["python"] for e in inc}
     for family in ("ubuntu", "macos"):                                # OCR on and off on both systems
         assert {True, False} <= {e["ocr"] for e in inc if e["os"].startswith(family)}, family
     for kept in ("Fonts (Windows", "Tesseract (Windows)", "PowerShell retest wrapper"):
         step = next(s for s in wf["jobs"]["test"]["steps"] if s.get("name", "").startswith(kept))
-        assert "Windows" in step["if"], kept                          # inert here, ready for re-adding
+        assert "Windows" in step["if"], kept
     text = WF.read_text(encoding="utf-8")
-    assert "continue-on-error" not in text and "NOT verified by this workflow" in text
+    assert "continue-on-error" not in text
 
 
 def test_utf8_off_encoding_step_runs_after_a_failed_suite(wf):
