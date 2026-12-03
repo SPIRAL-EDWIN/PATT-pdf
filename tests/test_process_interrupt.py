@@ -43,6 +43,11 @@ def batch(corpus, fonts_ready, tmp_path):
     (slow / "sitecustomize.py").write_text(
         "import os, time\n"
         "d = float(os.environ.get('PATT_TEST_SLOW_RENDER', '0'))\n"
+        "if os.environ.get('PATT_TEST_CTRL_C'):\n"
+        "    import ctypes\n"
+        "    k = ctypes.WinDLL('kernel32', use_last_error=True)\n"
+        "    if not k.SetConsoleCtrlHandler(None, False):\n"
+        "        raise ctypes.WinError(ctypes.get_last_error())\n"
         "if d:\n"
         "    import patt_pdf.jobs as J\n"
         "    _orig = J.render_file\n"
@@ -73,6 +78,8 @@ def _interrupt_after(b, sig, n_started):
     flags = 0
     startup = None
     if os.name == "nt" and sig == signal.SIGINT:
+        # A CI service can pass its ignore-Ctrl+C flag even to a child with a new console.
+        env["PATT_TEST_CTRL_C"] = "1"
         flags = subprocess.CREATE_NEW_CONSOLE
         startup = subprocess.STARTUPINFO()
         startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
