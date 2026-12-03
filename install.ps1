@@ -1,8 +1,10 @@
-# Install the current checkout for one Windows user. Run with -Uninstall to remove it.
+# Install a checkout or a GitHub source archive for one Windows user. Run with -Uninstall to remove it.
 [CmdletBinding()]
 param(
     [string]$InstallDir = (Join-Path $env:LOCALAPPDATA 'PATT-PDF-App'),
     [string]$Python = 'python',
+    [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]*$')]
+    [string]$Ref,
     [switch]$Uninstall
 )
 $ErrorActionPreference = 'Stop'
@@ -43,6 +45,13 @@ try {
     $marker = Join-Path $root '.patt-install'
     $launcher = Join-Path $root 'patt-pdf.cmd'
     if (!$Uninstall) {
+        if ($Ref -or !$PSScriptRoot) {
+            if (!$Ref) { $Ref = 'main' }
+            $source = "https://codeload.github.com/SPIRAL-EDWIN/PATT-pdf/zip/$Ref"
+        } else {
+            $source = $PSScriptRoot
+        }
+        Write-Output "Installing PATT-PDF from $source"
         & $Python -c "import platform,struct,sys; sys.exit(0 if sys.version_info >= (3,10) and struct.calcsize('P') == 8 and platform.machine().lower() in ('amd64','x86_64') else 1)"
         if ($LASTEXITCODE) { throw 'Select an x64 Python 3.10+ executable with -Python.' }
     }
@@ -85,7 +94,7 @@ try {
             try {
                 & $Python -m venv $new
                 if ($LASTEXITCODE) { throw 'Could not create the virtual environment.' }
-                & (Join-Path $new 'Scripts\python.exe') -m pip install --disable-pip-version-check $PSScriptRoot
+                & (Join-Path $new 'Scripts\python.exe') -m pip install --disable-pip-version-check $source
                 if ($LASTEXITCODE) { throw 'pip installation failed. Check wheel availability and use short TEMP and installation paths.' }
                 $cli = Join-Path $new 'Scripts\patt-pdf.exe'
                 & $cli --version

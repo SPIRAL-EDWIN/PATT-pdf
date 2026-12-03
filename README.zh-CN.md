@@ -39,12 +39,10 @@ PATT-PDF 把中文译文放回英文原来的位置，<br>
 
 ### Windows 11 x64
 
-在项目源码目录打开 PowerShell，使用 x64 Python 3.10 或更高版本（已验证 3.12）。
+在任意 PowerShell 目录运行下面这一行。需要 x64 Python 3.10 或更高版本（已验证 3.12），无需 Git 或预先下载源码。
 
 ```powershell
-.\install.ps1
-$patt = "$env:LOCALAPPDATA\PATT-PDF-App\patt-pdf.cmd"
-& $patt doctor
+powershell -NoProfile -Command "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/SPIRAL-EDWIN/PATT-pdf/main/install.ps1)))"
 ```
 
 中文排版需要 Noto Sans 和 Serif CJK SC 的常规及粗体字形；扫描件还需要 Tesseract 和英文语言数据。 [配置、升级与卸载](docs/INSTALL.zh-CN.md#windows-11-x64).

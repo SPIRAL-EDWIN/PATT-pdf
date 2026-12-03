@@ -6,11 +6,16 @@ PATT-PDF has one kind of install: the complete one (Python package, OpenCV, Tess
 
 ## Windows 11 x64
 
-From a checkout, use Windows PowerShell 5.1 or PowerShell 7 with an x64 Python 3.10 or newer. Python 3.12 is the tested target. Supply the executable path when several versions are installed.
+Run this line from any PowerShell directory with x64 Python 3.10 or later (tested with 3.12). The installer downloads the source archive directly from GitHub.
 
 ```powershell
-.\install.ps1 -Python (Get-Command python.exe).Source
-& "$env:LOCALAPPDATA\PATT-PDF-App\patt-pdf.cmd" --version
+powershell -NoProfile -Command "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/SPIRAL-EDWIN/PATT-pdf/main/install.ps1)))"
+```
+
+Repeat the command to upgrade from main. From a local checkout, run `.\install.ps1` to install that checkout with the options below. To uninstall from any directory, run:
+
+```powershell
+powershell -NoProfile -Command "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/SPIRAL-EDWIN/PATT-pdf/main/install.ps1))) -Uninstall"
 ```
 
 Use `-InstallDir "D:\Apps\patt"` for a custom, dedicated folder. Launch its `patt-pdf.cmd` by full path from any working directory. To upgrade, run the same installer from the new checkout with the same installation directory. It builds a fresh environment before replacing the launcher. For an offline install, set `PIP_NO_INDEX=1` and point `PIP_FIND_LINKS` to a wheel directory containing setuptools and all runtime dependencies for your Python and architecture.

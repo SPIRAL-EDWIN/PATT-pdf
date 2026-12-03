@@ -6,11 +6,16 @@ PATT-PDF 只有一种安装：完整安装（Python 包、OpenCV、带英文数�
 
 ## Windows 11 x64
 
-在源码目录打开 Windows PowerShell 5.1 或 PowerShell 7，选择 x64 Python 3.10 及以上版本（已验证 3.12）。默认装在当前用户的 `%LOCALAPPDATA%\PATT-PDF-App`，无需管理员权限。
+在任意 PowerShell 目录运行下面这一行。需要 x64 Python 3.10 或更高版本（已验证 3.12），无需 Git 或预先下载源码。
 
 ```powershell
-.\install.ps1 -Python (Get-Command python.exe).Source
-& "$env:LOCALAPPDATA\PATT-PDF-App\patt-pdf.cmd" doctor
+powershell -NoProfile -Command "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/SPIRAL-EDWIN/PATT-pdf/main/install.ps1)))"
+```
+
+重复运行同一条命令即可从 main 升级。也可以从本地检出目录运行 `.\install.ps1`，并传入下方参数。远程卸载使用同一入口：
+
+```powershell
+powershell -NoProfile -Command "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/SPIRAL-EDWIN/PATT-pdf/main/install.ps1))) -Uninstall"
 ```
 
 - **字体**：将四个静态 Noto Sans/Serif CJK SC OTF 文件（常规、粗体）放在 `PATT_PDF_FONT_SOURCE` 指定的目录，或为当前用户安装字体。安装器调用 `fonts` 准备应用字体缓存。

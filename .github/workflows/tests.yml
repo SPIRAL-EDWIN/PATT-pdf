@@ -185,7 +185,18 @@ jobs:
         run: |
           $prefix = Join-Path $env:RUNNER_TEMP 'patt app'
           foreach ($attempt in 1..2) {
-            & .\install.ps1 -InstallDir $prefix -Python (Get-Command python.exe).Source
+            if ($attempt -eq 1) {
+              # Read the candidate script before leaving the checkout. Run in a child shell
+              # so its exit code can be checked exactly as in the PowerShell one-liner.
+              $env:PATT_CI_SCRIPT = (Resolve-Path .\install.ps1).Path
+              $env:PATT_CI_PREFIX = $prefix
+              Push-Location $env:RUNNER_TEMP
+              try {
+                powershell -NoProfile -Command '& ([scriptblock]::Create([IO.File]::ReadAllText($env:PATT_CI_SCRIPT))) -Ref $env:GITHUB_SHA -InstallDir $env:PATT_CI_PREFIX'
+              } finally { Pop-Location }
+            } else {
+              & .\install.ps1 -InstallDir $prefix -Python (Get-Command python.exe).Source
+            }
             if ($LASTEXITCODE -notin 0, 2) { throw "Install failed on attempt $attempt" }
             & (Join-Path $prefix 'patt-pdf.cmd') --version
             if ($LASTEXITCODE -ne 0) { throw 'Installed CLI failed' }

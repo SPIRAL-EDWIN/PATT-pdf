@@ -39,12 +39,10 @@ On the map, nine short labels were corrected by hand (<a href="#sample-pages">de
 
 ### Windows 11 x64
 
-Open PowerShell in the project checkout with x64 Python 3.10 or later (tested with 3.12).
+Run this line from any PowerShell directory with x64 Python 3.10 or later (tested with 3.12). The installer downloads the source archive directly from GitHub.
 
 ```powershell
-.\install.ps1
-$patt = "$env:LOCALAPPDATA\PATT-PDF-App\patt-pdf.cmd"
-& $patt doctor
+powershell -NoProfile -Command "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/SPIRAL-EDWIN/PATT-pdf/main/install.ps1)))"
 ```
 
 Chinese rendering needs the regular and bold Noto Sans and Serif CJK SC faces. Scanned pages also need Tesseract and English language data. [Setup, upgrade and uninstall](docs/INSTALL.md#windows-11-x64).

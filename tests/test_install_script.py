@@ -54,6 +54,13 @@ def test_readme_one_liner_matches_the_script():
     assert ONE_LINER in _text()
 
 
+def test_windows_one_liner_matches_both_readmes_and_install_guides():
+    url = "https://raw.githubusercontent.com/SPIRAL-EDWIN/PATT-pdf/main/install.ps1"
+    command = f'powershell -NoProfile -Command "& ([scriptblock]::Create((irm {url})))"'
+    for name in ("README.md", "README.zh-CN.md", "docs/INSTALL.md", "docs/INSTALL.zh-CN.md"):
+        assert command in (ROOT / name).read_text(encoding="utf-8"), name
+
+
 def test_homebrew_install_is_announced_and_confirmed():
     """Informed consent: on macOS the script may install Homebrew. It must say so in the README
     badge/notes and ask before doing it (only --yes skips the question)."""
