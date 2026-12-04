@@ -39,7 +39,7 @@ def _files(ws, a):
     if not fs:
         from .osenv import long_path_problem
         hint = long_path_problem(os.path.abspath(a.src))
-        raise SystemExit(f"error: no PDF files found in {a.src}" + (f" ({hint})" if hint else ""))
+        raise SystemExit("error: no PDF files found in the selected input" + (f" ({hint})" if hint else ""))
     return fs
 
 

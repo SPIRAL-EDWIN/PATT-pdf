@@ -6,6 +6,7 @@ import os
 import stat
 import subprocess
 import sys
+from pathlib import Path
 
 import numpy as np
 import pymupdf
@@ -171,3 +172,77 @@ def test_locked_target_gives_clear_error_and_no_temp_left(tmp_path, monkeypatch)
     with pytest.raises(PermissionError, match="in use"):
         J.replace_file(tmp, target)
     assert target.read_bytes() == b"old" and not tmp.exists()
+
+
+def test_atomic_state_write_retries_a_transient_sharing_violation(tmp_path, monkeypatch):
+    from patt_pdf import jobs
+
+    target = tmp_path / "plan.json"
+    target.write_text("old", encoding="utf-8")
+    replace = os.replace
+    calls = []
+
+    def busy_once(src, dst):
+        calls.append(dst)
+        if len(calls) == 1:
+            assert target.read_text(encoding="utf-8") == "old"
+            raise PermissionError("sharing violation")
+        replace(src, dst)
+
+    monkeypatch.setattr(os, "replace", busy_once)
+    jobs.atomic_write_text(target, "new")
+    assert len(calls) == 2
+    assert target.read_text(encoding="utf-8") == "new"
+    assert list(tmp_path.iterdir()) == [target]
+
+
+@pytest.mark.parametrize("tail", [b'{"src":', b'{"src":"\xe4\xb8'])
+def test_translation_memory_resumes_after_a_torn_utf8_record(tmp_path, tail):
+    from patt_pdf.tm import TranslationMemory
+
+    path = tmp_path / "tm.jsonl"
+    tm = TranslationMemory(path)
+    tm.put("first", "one", "test", "manual")
+    with path.open("ab") as stream:
+        stream.write(tail)
+    resumed = TranslationMemory(path)
+    resumed.put("second", "two", "test", "manual")
+    reopened = TranslationMemory(path)
+    assert reopened.get("first", "test") == ("one", "manual")
+    assert reopened.get("second", "test") == ("two", "manual")
+
+
+def test_independent_processes_append_complete_tm_records(tmp_path):
+    from patt_pdf.tm import TranslationMemory
+
+    path = tmp_path / "tm.jsonl"
+    worker = """
+import sys
+from patt_pdf.tm import TranslationMemory
+tm = TranslationMemory(sys.argv[1])
+print("ready", flush=True)
+sys.stdin.readline()
+for i in range(40):
+    tm.put(f"{sys.argv[2]}:{i}", "汉" * 8192, "test", "manual")
+"""
+    env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"))
+    children = []
+    try:
+        for n in range(4):
+            children.append(subprocess.Popen([sys.executable, "-c", worker, str(path), str(n)],
+                                             env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE))
+        for child in children:
+            assert child.stdout.readline().strip() == b"ready"
+        for child in children:
+            child.stdin.write(b"\n")
+            child.stdin.close()
+        for child in children:
+            assert child.wait(timeout=60) == 0
+    finally:
+        for child in children:
+            child.kill()
+            child.wait()
+    tm = TranslationMemory(path)
+    for n in range(4):
+        for i in range(40):
+            assert tm.get(f"{n}:{i}", "test") == ("汉" * 8192, "manual")

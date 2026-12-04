@@ -3,6 +3,12 @@
 All versions so far are development pre-releases. What was run, on which machines, and what
 is still unverified is recorded per version in [docs/STATUS.md](docs/STATUS.md).
 
+## Unreleased
+
+- Add a native Windows x64 PowerShell installer and Python 3.12 CI jobs with and without OCR.
+- Recover JSON state from transient sharing violations and protect translation memory appends across processes and interrupted writes.
+- Correct private preflight output and Windows code-page handling in diagnostic fixtures. Preserve LF for the Unix installer in Windows checkouts.
+
 ## 0.4.4.dev0 — 2026-11-14
 
 First version published after `0.3.8.dev0`; it contains everything listed below.

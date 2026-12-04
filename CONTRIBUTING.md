@@ -46,8 +46,7 @@ service. Two optional parts:
   that stored plans are re-made.
 - Say what you ran and on which system. `docs/STATUS.md` records what is verified and what is
   not; statements there need evidence, and "not verified" is an acceptable entry.
-- Platform scope: macOS and Linux are maintained in this repository. Windows-specific changes
-  are welcome, but they are reviewed and tested by a separate collaborator.
+- Keep the shared engine compatible with Windows, Linux and macOS. Windows CI runs Python 3.12 with and without OCR. For platform-specific behavior, add a native regression and record the environment you tested.
 
 ## Licence of contributions
 
