@@ -18,24 +18,74 @@ function Assert-PlainDirectory([string]$path) {
 }
 
 function Remove-Environment([string]$path) {
-    $dir = Get-Item -LiteralPath $path -Force
-    if ($dir.Parent.FullName -ne $root -or $dir.Name -notmatch '^env-[0-9a-f]{32}$') {
+    $parent = [IO.Path]::GetDirectoryName($path)
+    $name = [IO.Path]::GetFileName($path)
+    if ($parent -ne $root -or $name -notmatch '^env-[0-9a-f]{32}$') {
         throw "Unexpected environment path: $path"
     }
-    Assert-PlainDirectory $dir.FullName
-    if ([IO.File]::ReadAllText((Join-Path $path '.patt-owned')) -ne $markerText) {
-        throw "Unrecognized environment: $path"
+    $retired = "$path.retired"
+    $target = if (Test-Path -LiteralPath $path) { $path } else { $retired }
+    Assert-PlainDirectory $target
+    $ownerFile = Join-Path $target '.patt-owned'
+    if ([IO.File]::ReadAllText($ownerFile) -ne $markerText) {
+        throw "Unrecognized environment: $target"
+    }
+    # An image mapped into a running Windows process cannot be opened for writing.
+    # Check the entry points before changing any paths: Windows can rename a
+    # directory that contains a mapped executable or DLL.
+    foreach ($exe in 'patt-pdf.exe', 'python.exe', 'pythonw.exe') {
+        $image = Join-Path $target "Scripts\$exe"
+        if (Test-Path -LiteralPath $image -PathType Leaf) {
+            $probe = [IO.File]::Open($image, 'Open', 'Write', 'None')
+            $probe.Dispose()
+        }
     }
     # Never recurse through a junction or symlink, even under an owned environment.
     $pending = New-Object 'System.Collections.Generic.Stack[string]'
-    $pending.Push($path)
+    $pending.Push($target)
     while ($pending.Count) {
         foreach ($item in (Get-ChildItem -LiteralPath $pending.Pop() -Force)) {
             if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Linked item: $($item.FullName)" }
             if ($item.PSIsContainer) { $pending.Push($item.FullName) }
         }
     }
-    Remove-Item -LiteralPath $dir.FullName -Force -Recurse
+    # Keep a stable cleanup path for retry if removal is interrupted.
+    if ($target -eq $path) {
+        # A just-exited CLI can briefly leave the directory busy on Windows.
+        for ($attempt = 0; ; $attempt++) {
+            try { [IO.Directory]::Move($path, $retired); break }
+            catch [System.UnauthorizedAccessException], [System.IO.IOException] {
+                if ($attempt -ge 5) { throw }
+                Start-Sleep -Milliseconds 400
+            }
+        }
+    }
+    foreach ($item in (Get-ChildItem -LiteralPath $retired -Force)) {
+        if ($item.Name -ne '.patt-owned') { Remove-Item -LiteralPath $item.FullName -Force -Recurse }
+    }
+    Remove-Item -LiteralPath (Join-Path $retired '.patt-owned')
+    [IO.Directory]::Delete($retired)
+}
+
+function Read-Launcher([string]$file) {
+    $content = [IO.File]::ReadAllText($file)
+    if ($content -notmatch '^@"%~dp0(env-[0-9a-f]{32})\\Scripts\\patt-pdf\.exe" %\*\r?\n$') {
+        throw "Unrecognized launcher: $file"
+    }
+    return Join-Path $root $Matches[1]
+}
+
+function Remove-RetiredEnvironments([string]$active) {
+    foreach ($receipt in (Get-ChildItem -LiteralPath $root -Filter 'retire-env-*.pending' -File)) {
+        if ($receipt.Name -notmatch '^retire-(env-[0-9a-f]{32})\.pending$') { continue }
+        $expected = Join-Path $root $Matches[1]
+        $path = Read-Launcher $receipt.FullName
+        if ($path -ne $expected -or $path -eq $active) { throw "Unexpected retirement record: $receipt" }
+        if ((Test-Path -LiteralPath $path) -or (Test-Path -LiteralPath "$path.retired")) {
+            Remove-Environment $path
+        }
+        Remove-Item -LiteralPath $receipt.FullName
+    }
 }
 
 try {
@@ -74,13 +124,10 @@ try {
         if ($reader.ReadToEnd() -ne $markerText) { throw "Unrecognized installer marker in $root" }
         $old = $null
         if (Test-Path -LiteralPath $launcher) {
-            $content = [IO.File]::ReadAllText($launcher)
-            if ($content -notmatch '^@"%~dp0(env-[0-9a-f]{32})\\Scripts\\patt-pdf\.exe" %\*\r?\n$') {
-                throw "Unrecognized launcher: $launcher"
-            }
-            $old = Join-Path $root $Matches[1]
+            $old = Read-Launcher $launcher
         }
         if ($Uninstall) {
+            Remove-RetiredEnvironments $old
             if ($old) {
                 Remove-Environment $old
                 Remove-Item -LiteralPath $launcher
@@ -106,14 +153,19 @@ try {
                 if ($code -notin 0,2) { throw "Diagnostics failed (exit $code)." }
                 if ($fontCode) { $code = 2 }
                 [IO.File]::WriteAllText($stage, ('@"%~dp0' + $name + '\Scripts\patt-pdf.exe" %*' + [Environment]::NewLine))
-                if ($old) { [IO.File]::Replace($stage, $launcher, (Join-Path $new 'previous.cmd')) }
+                if ($old) {
+                    $receipt = Join-Path $root ("retire-" + [IO.Path]::GetFileName($old) + ".pending")
+                    if (Test-Path -LiteralPath $receipt) { throw "Retirement record already exists: $receipt" }
+                    [IO.File]::Replace($stage, $launcher, $receipt)
+                }
                 else { [IO.File]::Move($stage, $launcher) }
             } catch {
                 Remove-Environment $new
                 throw
             }
             Write-Output "Installed command: $launcher"
-            if ($old) { Remove-Environment $old }
+            try { Remove-RetiredEnvironments $new }
+            catch { Write-Warning "Upgrade is active. Old environment cleanup deferred until the next upgrade or uninstall: $_" }
             exit $code
         }
     } finally { $lock.Dispose() }

@@ -195,7 +195,8 @@ jobs:
                 powershell -NoProfile -Command '& ([scriptblock]::Create([IO.File]::ReadAllText($env:PATT_CI_SCRIPT))) -Ref $env:GITHUB_SHA -InstallDir $env:PATT_CI_PREFIX'
               } finally { Pop-Location }
             } else {
-              & .\install.ps1 -InstallDir $prefix -Python (Get-Command python.exe).Source
+              python tools/check_windows_upgrade.py $prefix
+              if ($LASTEXITCODE -ne 0) { throw "Upgrade during a PDF job failed" }
             }
             if ($LASTEXITCODE -notin 0, 2) { throw "Install failed on attempt $attempt" }
             & (Join-Path $prefix 'patt-pdf.cmd') --version

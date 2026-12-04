@@ -18,7 +18,7 @@ Repeat the command to upgrade from main. From a local checkout, run `.\install.p
 powershell -NoProfile -Command "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/SPIRAL-EDWIN/PATT-pdf/main/install.ps1))) -Uninstall"
 ```
 
-Use `-InstallDir "D:\Apps\patt"` for a custom, dedicated folder. Launch its `patt-pdf.cmd` by full path from any working directory. To upgrade, run the same installer from the new checkout with the same installation directory. It builds a fresh environment before replacing the launcher. For an offline install, set `PIP_NO_INDEX=1` and point `PIP_FIND_LINKS` to a wheel directory containing setuptools and all runtime dependencies for your Python and architecture.
+Use `-InstallDir "D:\Apps\patt"` for a custom, dedicated folder. Launch its `patt-pdf.cmd` by full path from any working directory. To upgrade, run the same installer from the new checkout with the same installation directory. It builds a fresh environment before replacing the launcher. Running PDF jobs keep their original environment. If Windows holds it open, cleanup is retried on the next upgrade or uninstall. Close all PDF jobs before uninstalling. For an offline install, set `PIP_NO_INDEX=1` and point `PIP_FIND_LINKS` to a wheel directory containing setuptools and all runtime dependencies for your Python and architecture.
 
 ```powershell
 .\install.ps1 -Uninstall                       # default installation

@@ -21,7 +21,7 @@ powershell -NoProfile -Command "& ([scriptblock]::Create((irm https://raw.github
 - **字体**：将四个静态 Noto Sans/Serif CJK SC OTF 文件（常规、粗体）放在 `PATT_PDF_FONT_SOURCE` 指定的目录，或为当前用户安装字体。安装器调用 `fonts` 准备应用字体缓存。
 - **OCR**：配置含 `eng` 数据的 Tesseract。可以将其加入当前会话的 PATH，或把 `PATT_PDF_TESSERACT` 设为可执行文件的完整路径。
 - **自定义目录**：用 `-InstallDir D:\Apps\patt` 选择专用目录，以该目录下的 `patt-pdf.cmd` 启动。文档和工作数据请保存在安装器管理的环境之外。
-- **升级与卸载**：从新版本源码用相同目录再运行安装器即可升级。卸载默认安装用 `.\install.ps1 -Uninstall`，自定义目录还需带上原来的 `-InstallDir`。
+- **升级与卸载**：从新版本源码用相同目录再运行安装器即可升级。卸载默认安装用 `.\install.ps1 -Uninstall`，自定义目录还需带上原来的 `-InstallDir`。 升级后新启动的命令使用新环境，正在处理 PDF 的任务继续使用旧环境。如果旧环境仍被占用，安装器会提示并在下次升级或卸载时重试清理。卸载前请先结束所有 PDF 任务。
 - **退出码**：0 表示就绪；2 表示已安装且诊断有提醒（例如长路径关闭或 OCR 不可用）；1 表示操作失败。若 pip 在深层目录报 WinError 3，可为当前会话指定较短且可写的 TEMP、TMP 及安装目录。
 
 ## 一行命令安装（macOS 与 Linux）
