@@ -8,6 +8,9 @@ is still unverified is recorded per version in [docs/STATUS.md](docs/STATUS.md).
 - Add a native Windows x64 PowerShell installer and Python 3.12 CI jobs with and without OCR.
 - Recover JSON state from transient sharing violations and protect translation memory appends across processes and interrupted writes.
 - Correct private preflight output and Windows code-page handling in diagnostic fixtures. Preserve LF for the Unix installer in Windows checkouts.
+- Allow Windows uninstall to resume if the previous attempt removed the environment but left the launcher.
+- Explain how unchanged English or amounts assigned to the wrong items can still pass automatic checks. The report now flags this limitation. The checks themselves are unchanged.
+- Include Pillow in regular installations so `patt-pdf compare` can generate side-by-side images.
 
 ## 0.4.4.dev0 — 2026-11-14
 

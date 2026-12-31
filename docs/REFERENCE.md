@@ -59,7 +59,7 @@ patt-pdf run ./in --backend manual --manual-tm tm.json        # offline, fixed t
 
 `run` performs the steps of the next section in order and copies every rendered file to `--out` (default `./translated`), whatever its status. It prints one line per file: status, pages, the main reason, the output file. It writes no status file; use `patt-pdf report` for details. The working folder (`--state`, default `./patt-work`) is private and lets an interrupted run continue.
 
-* A paid backend is called only after you answer `y`, or with both `--max-chars` and `--yes` when there is no terminal to ask in (scripts, CI). Otherwise nothing is sent and the exit code is 2.
+* By default, `run` checks your DeepL quota and asks before sending document text. `--yes` skips the prompt. Without a terminal, a paid backend requires both `--max-chars` and `--yes` or the command exits with code 2.
 * Files that already exist in `--out` are not overwritten. The one exception is output that this working folder wrote itself and that has not been changed since; running the same command again replaces it.
 * Exit codes are those of `render` (below): 0 all files pass, 2 a file failed, could not be read or was not written, 3 review needed. 130 after Ctrl-C.
 * The summary is in Chinese when the locale (`LANG`, or `PATT_PDF_LANG`) starts with `zh`.
@@ -121,7 +121,7 @@ Exit codes:
 | `2` | Incomplete: partial translation, some input files unreadable, budget or quota refusal, QA `fail`/`unverified`, or files skipped by `publish` |
 | `3` | Rendered, but at least one file needs review |
 
-Passing automatic QA does **not** prove a page is completely or correctly translated. Look at the `compare` images, especially for financial statements.
+> **Review pages marked `pass` before sharing them.** A service can return an entire paragraph in English unchanged. A translation can also swap revenue and costs while retaining both amounts. Either case can pass the checks and be copied by `publish`. Use `patt-pdf compare` to check the source and output side by side.
 
 ## DeepL: key, cost and privacy
 
@@ -170,7 +170,9 @@ PATT-PDF 是一套围绕现有机器翻译服务（DeepL）和两个离线后端
 - `fail`：存在已知问题，例如未译、残留英文、数字或网址不一致、保留区域被改动、译文压过表格竖线、链接丢失，或使用了 `pseudo` 后端。
 - `error`：文件无法处理。
 
-`publish` 默认只发布 `pass` 的文件。可用 `patt-pdf accept` 明确接受某项限制，该页会变为 `review`，并在报告中留下记录；数字或网址不一致、保留区域被改动不能被接受。
+> **标为 `pass` 的页面也要复核。** 翻译服务可能原样返回整段英文，译文也可能保留两个金额却把收入和成本对调。这两种情况都可能通过检查，随后被 `publish` 复制。请用 `patt-pdf compare` 对照原文和译文。
+
+`run` 会复制已生成的译本，包括检查失败的文件。`publish` 默认只复制 `pass` 的文件。可用 `patt-pdf accept` 明确接受某项限制，该页会变为 `review`，并在报告中留下记录。数字或网址不一致、保留区域被改动不能被接受。
 
 **下划线与链接：**整行的下划线或删除线会按中文实际宽度重画（颜色、粗细、偏移不变）；链接区域随文字移动，链接目标不变。无法可靠对应或无法安全移除的线条保持原长度并标为 `review`（这是保守降级，不是视觉修复）；表格边框和分隔线不会被改动。以上只在合成样本上验证过。详见 `docs/STATUS.md` 第 3 节。
 

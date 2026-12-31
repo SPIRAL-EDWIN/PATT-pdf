@@ -8,8 +8,8 @@
 
 ### Translate a PDF. Keep the page.
 
-PATT-PDF puts the Chinese translation where the English text was,<br>
-and leaves figures, tables, rules and numbers in place.
+PATT-PDF puts Chinese text where the English text was,<br>
+aiming to keep figures, tables, rules and numbers in place.
 
 [![Status: experimental](https://img.shields.io/badge/status-experimental-orange)](docs/STATUS.md)
 [![Tests](https://github.com/SPIRAL-EDWIN/PATT-pdf/actions/workflows/tests.yml/badge.svg)](https://github.com/SPIRAL-EDWIN/PATT-pdf/actions/workflows/tests.yml)
@@ -22,6 +22,8 @@ and leaves figures, tables, rules and numbers in place.
 **English** · [简体中文](README.zh-CN.md)
 
 [Install](#install) · [Use](#use) · [Results](#how-well-does-it-work) · [Limits](#limits) · [Docs](#documentation)
+
+**Feature development is paused.** The [experimental version](docs/STATUS.md), installers and tests remain available.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/showcase/hero-dark.jpg">
@@ -45,7 +47,7 @@ Run this line from any PowerShell directory with x64 Python 3.10 or later (teste
 powershell -NoProfile -Command "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/SPIRAL-EDWIN/PATT-pdf/main/install.ps1)))"
 ```
 
-Chinese rendering needs the regular and bold Noto Sans and Serif CJK SC faces. Scanned pages also need Tesseract and English language data. [Setup, upgrade and uninstall](docs/INSTALL.md#windows-11-x64).
+The Windows installer checks for fonts and OCR tools. Supply [the four Noto CJK SC fonts](docs/INSTALL.md#windows-11-x64) separately for Chinese text. Scanned pages also need Tesseract with English data.
 
 ### macOS and Linux
 
@@ -65,7 +67,7 @@ Details, manual steps and uninstall: [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Use
 
-In Windows PowerShell, after configuring your DeepL key, try the first three pages.
+In Windows PowerShell, [configure your DeepL key](docs/INSTALL.md#prepare-fonts-and-check-the-installation) and try the first three pages.
 
 ```powershell
 & "$env:LOCALAPPDATA\PATT-PDF-App\patt-pdf.cmd" run ".\paper.pdf" --pages 1-3
@@ -88,16 +90,18 @@ pass    form.pdf    1 page                                                      
 fail    paper.pdf   2 pages: 1 pass · 1 fail  a number or URL differs from the source  → translated/paper.pdf
 ```
 
-Your PDFs are never written to. Nothing is sent before you confirm, and never more than `--max-chars`. With `--pages` the output keeps every page and only the selected ones are translated. Each step also exists as its own command (`plan`, `estimate`, `translate`, `render`, `report`, `compare`, `publish`): see the [reference](docs/REFERENCE.md).
+> **Check even pages marked `pass`.** The translation service can return a whole paragraph in English and the checks may miss it. Compare the result with the original for missing translations and check which item each amount belongs to. `run` also saves rendered files that fail checks. The separate `publish` command copies only `pass` files by default.
+
+`run` leaves your source PDFs untouched and asks before sending text to DeepL unless you use `--yes`. With `--pages`, the output keeps every page and only the selected ones are translated. The [reference](docs/REFERENCE.md) covers the individual steps, including `report`, `compare` and `publish`.
 
 ## What you get
 
 | | |
 |---|---|
 | **The page stays** | Text is replaced in its own box. Images, charts, table rules and page numbers are not redrawn; links are kept. |
-| **Numbers are checked** | Every figure in the source must appear in the translation. On the sample pages this caught DeepL turning `62B` into `62亿`. |
-| **A report, not a promise** | Each page is rated `pass`, `review` or `fail` with the reason, so you know where to look. |
-| **Your budget** | An estimate first, a hard character cap, and a cache so nothing is paid twice. |
+| **Number checks** | PATT looks for the values it extracts from the source in the translated text. This caught DeepL turning `62B` into `62亿` instead of `620亿`. |
+| **Page reports** | Each page is marked `pass`, `review`, `unverified` or `fail`. The report lists the issues the checks found. |
+| **Your budget** | Preview the character count, set a limit with `--max-chars` and reuse cached translations to reduce repeat requests. |
 | **Offline when needed** | Planning, layout tests and hand-made translations need no network. OCR runs locally and only on pages that need it. |
 
 ## How well does it work?
@@ -113,13 +117,13 @@ Fourteen pages from seven public documents, translated with DeepL and rated by P
 | Tax form · IRS W-9 | 1 | 1 pass | |
 | Fact sheets with maps and photos · USGS | 3 | 3 fail | text inside images stays English |
 
-A `fail` usually means one item on the page needs a look, not that the page is unusable. A `pass` means the checks found nothing; it does not prove the translation is right. Compare with the original before you rely on a page.
+A `fail` points to a detected problem on the page. A `pass` means the automatic checks found no issue. See the [sample report](docs/sample/REPORT_SAMPLE.md) for examples.
 
 <sub>Measured with v0.4.0.dev0 on Linux. What was run on which machine, and what was not, is listed in [docs/STATUS.md](docs/STATUS.md).</sub>
 
 ## Limits
 
-PATT-PDF is experimental. Today it does not do the following:
+PATT-PDF is experimental. Keep these limits in mind when reviewing the output.
 
 - **Languages:** English → Simplified Chinese only.
 - **Images:** text inside images stays English (and is reported).
@@ -128,7 +132,7 @@ PATT-PDF is experimental. Today it does not do the following:
 - **Styles:** italics and link colours inside a paragraph are lost.
 - **Tables and formulas:** table cells are translated in place but not re-flowed; formulas can break.
 - **Interface:** command line only.
-- **Platforms:** checked on Linux (aarch64) and on one Apple Silicon Mac, including a full install through Homebrew. Not verified: Intel Macs, a Mac without Homebrew, Fedora/Arch/openSUSE packages. For Windows 11 x64, use the [PowerShell installation instructions](docs/INSTALL.md#windows-11-x64).
+- **Platforms** · [Test coverage](docs/STATUS.md) includes Windows 11 x64, Linux and macOS. Intel Macs were tested in CI. Installing Homebrew on a fresh Mac and the Fedora, Arch and openSUSE packages remain unverified.
 
 ## Privacy and cost
 

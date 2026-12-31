@@ -2,7 +2,7 @@
 
 [README](../README.md) · [简体中文](INSTALL.zh-CN.md)
 
-PATT-PDF has one kind of install: the complete one (Python package, OpenCV, Tesseract with English data, Noto CJK fonts). Python 3.10 or newer is required.
+PATT-PDF requires Python 3.10 or newer. Both installers include OpenCV. The macOS and Linux installer also handles system fonts and OCR by default. On Windows, prepare these separately.
 
 ## Windows 11 x64
 
@@ -12,7 +12,27 @@ Run this line from any PowerShell directory with x64 Python 3.10 or later (teste
 powershell -NoProfile -Command "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/SPIRAL-EDWIN/PATT-pdf/main/install.ps1)))"
 ```
 
-Repeat the command to upgrade from main. From a local checkout, run `.\install.ps1` to install that checkout with the options below. To uninstall from any directory, run:
+### Prepare fonts and check the installation
+
+For Chinese text, install these static fonts for your user or put all four files in a folder such as `$HOME\PATT-fonts`. Use the original file names.
+
+- [Noto Sans CJK SC](https://github.com/notofonts/noto-cjk/tree/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans/OTF/SimplifiedChinese) · `NotoSansCJKsc-Regular.otf` and `NotoSansCJKsc-Bold.otf`
+- [Noto Serif CJK SC](https://github.com/notofonts/noto-cjk/tree/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Serif/OTF/SimplifiedChinese) · `NotoSerifCJKsc-Regular.otf` and `NotoSerifCJKsc-Bold.otf`
+
+Scanned pages and outlined text also need [Tesseract](https://github.com/UB-Mannheim/tesseract/wiki) with English data. If the installer reported missing components, prepare them and run these checks. Skip the first line if the fonts are installed for your user.
+
+```powershell
+$env:PATT_PDF_FONT_SOURCE = "$HOME\PATT-fonts"
+$patt = "$env:LOCALAPPDATA\PATT-PDF-App\patt-pdf.cmd"
+& $patt fonts
+& $patt doctor
+```
+
+For DeepL, copy your API key to the clipboard and run `Get-Clipboard | & $patt key save` in the same PowerShell session. This saves the key in your user configuration. See [cost and privacy](REFERENCE.md#deepl-key-cost-and-privacy).
+
+### Upgrade or uninstall
+
+Repeat the install command to upgrade from main. From a local checkout, run `.\install.ps1` to install that checkout with the options below. To uninstall the default installation from any directory, run the following command.
 
 ```powershell
 powershell -NoProfile -Command "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/SPIRAL-EDWIN/PATT-pdf/main/install.ps1))) -Uninstall"
@@ -27,7 +47,7 @@ Use `-InstallDir "D:\Apps\patt"` for a custom, dedicated folder. Launch its `pat
 
 Keep project files outside the installer-managed `env-*` directories. Uninstall removes the active managed environment and launcher. Documents, job state, user configuration and font caches have their own locations. The installer uses the current process's PATH and execution policy, and requires no administrator access.
 
-For Chinese rendering, provide the four static Noto Sans/Serif CJK SC faces (regular and bold) in `PATT_PDF_FONT_SOURCE`, or install them for your user. The installer runs `fonts` to prepare the application's font cache. For OCR, provide Tesseract with English data on PATH, or set `PATT_PDF_TESSERACT` to the executable. `doctor` reports missing components and long-path settings. Exit 0 means ready, 2 means installed with diagnostic warnings, and 1 means the operation failed. If pip reports WinError 3 in a deeply nested build directory, use a short installation path and set TEMP and TMP to an existing short writable directory for the current PowerShell session.
+The installer runs `fonts` to prepare the font cache. For OCR, put Tesseract on PATH or set `PATT_PDF_TESSERACT` to the executable. `doctor` reports missing components and long-path settings. Exit 0 means ready, 2 means installed with diagnostic warnings, and 1 means the operation failed. If pip reports WinError 3 in a deeply nested build directory, use a short installation path and set TEMP and TMP to an existing short writable directory for the current PowerShell session.
 
 ## One-line install (macOS and Linux)
 
@@ -38,7 +58,7 @@ curl -fsSL https://raw.githubusercontent.com/SPIRAL-EDWIN/PATT-pdf/main/install.
 The script prints each step before running it and ends with `patt-pdf doctor`, so you see at once whether the installation is complete. It does, in this order:
 
 1. **System packages** — Noto Sans/Serif CJK SC fonts, Tesseract with English data, and a Python ≥ 3.10 if none is found. On macOS these come from **Homebrew**: if Homebrew is not installed, the script says so and asks for confirmation before running the official Homebrew installer (which needs an administrator password and installs the Xcode Command Line Tools). On Linux it uses `apt-get` (Debian/Ubuntu), `dnf` (Fedora/RHEL), `pacman` (Arch) or `zypper` (openSUSE) through `sudo`; you may be asked for your password.
-2. **PATT-PDF itself**, with OpenCV, PyMuPDF, NumPy and fontTools, into a private virtual environment at `~/.local/share/patt-pdf/venv`. Nothing is written into the system Python.
+2. **PATT-PDF itself**, with OpenCV, PyMuPDF, NumPy, fontTools and Pillow, into a private virtual environment at `~/.local/share/patt-pdf/venv`. Nothing is written into the system Python.
 3. **The command** `~/.local/bin/patt-pdf`; if that folder is not on your `PATH`, the script offers to add one line to your shell start-up file (or prints the line for you to add).
 4. `patt-pdf fonts` and `patt-pdf doctor`.
 
@@ -72,7 +92,7 @@ less install.sh
 bash install.sh            # options: --help, --ref v0.x.y, --mirror cn|official, --no-uv, --no-system, --yes, --uninstall
 ```
 
-Re-running the script upgrades the installation; `bash install.sh --uninstall` (or `curl … | bash -s -- --uninstall`) removes the virtual environment and the command link, and leaves system packages, fonts and your data alone. `--no-system` skips step 1 if you prefer to install fonts, Tesseract and Python yourself; `--ref` installs a tag or commit instead of `main`. The complete install, system packages included, has been run on an Apple Silicon Mac with Homebrew; CI checks the install with system dependencies already set up. Not yet verified: a Mac without Homebrew, Intel Macs, and the Fedora, Arch and openSUSE packages (see [platform status](STATUS.md)). The script is not for Windows.
+Re-running the script upgrades the installation. `bash install.sh --uninstall` (or `curl … | bash -s -- --uninstall`) removes the virtual environment and the command link, and leaves system packages, fonts and your data alone. `--no-system` skips step 1 if you prefer to install fonts, Tesseract and Python yourself; `--ref` installs a tag or commit instead of `main`. The complete install, system packages included, has been run on an Apple Silicon Mac with Homebrew; CI checks the install with system dependencies already set up. CI includes Intel Macs. Installing Homebrew on a fresh Mac and the Fedora, Arch and openSUSE packages remain unverified (see [platform status](STATUS.md)). The script is not for Windows.
 
 ## Manual install
 

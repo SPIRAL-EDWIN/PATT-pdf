@@ -1,7 +1,7 @@
 # Contributing to PATT-PDF
 
-Thank you for looking. PATT-PDF is a small, experimental project; reports from real documents
-are the most useful contribution right now.
+Feature development is paused. Reproducible bug reports are welcome, especially examples
+of missed translations or incorrect amounts. There is no release schedule or guaranteed review time.
 
 ## Reporting a problem
 

@@ -1,21 +1,23 @@
-# Status of v0.4.4.dev0 (updated 2026-12-03)
+# Status of v0.4.4.dev0 (updated 2026-12-31)
 
-PATT-PDF is **experimental**: a development pre-release, usable from the command line on Windows 11 x64, macOS and Linux, with known limits. This page says what has actually been run, where, and what has not. The sections below the summary are the working record, newest first; they are detailed on purpose.
+**Feature development is paused.** The experimental command-line tool, installers and tests remain available. There is no planned release date. Earlier entries below describe the commits tested at the time.
+
+> **A page marked `pass` still needs a human check.** In an offline test on `1324a15`, a simulated translation service returned all 13 short English pages unchanged. All 13 passed and the default `publish` command copied the file. In a separate test, swapping the amounts for revenue and costs also passed. These tests show what the checks can miss. They do not measure how often a translation service makes these mistakes.
 
 ## At a glance
 
 | Area | State |
 |---|---|
 | **Linux** (aarch64 container, CPython 3.10.12) | full suite 494 passed / 3 skipped; with Tesseract hidden 489 / 8. Bash 5.1 and a source-built bash 3.2.57; ShellCheck 0.10.0 clean |
-| **macOS** (one Apple Silicon Mac, macOS 27.2.1, system bash 3.2.57, CPython 3.12.16) | four check rounds (§0-R2 to §0-R6). The last one, on `d7be60a`: 482 passed / 3 skipped, installer and offline workflow passed, two findings on the map page. **The fixes for those findings (this version) have not been run on macOS.** Checked earlier: `run`, `--pages`, progress, parallel planning, interrupt and resume, Preview checks, the installer in five locales |
+| **macOS** (Apple Silicon, CPython 3.12.16) | On `1324a15`, 494 passed and 3 skipped. The USGS map checks passed after the fixes for the two issues in §0-R6. The installer and offline two-file workflow also passed. On the Windows integration candidate, 502 passed and 5 Windows-only tests were skipped, including the uninstall recovery test. |
 | **Installer** | from a local checkout on Linux and macOS, with pip and with uv, mirror and official sources. **Homebrew path run once on that Mac** (§0-R5): fonts installed, then skipped when present; Homebrew downloads came from the mirror |
-| **Real documents** | seven public documents, 14 pages, with DeepL on Linux: 2 pass, 5 review, 7 fail (§0-Q). Layout regressions on the same documents without a translation service: 16 tests, Linux and macOS |
-| **GitHub Actions** | Windows x64 (Python 3.12 with and without OCR), Linux x64/arm64 and macOS Intel/arm64. [Workflow runs](https://github.com/SPIRAL-EDWIN/PATT-pdf/actions/workflows/tests.yml) |
+| **Real documents** | Seven public documents, 14 pages, with DeepL on Linux using v0.4.0.dev0: 2 pass, 5 review, 7 fail (§0-Q). Layout regressions on the same documents without a translation service: 16 tests, Linux and macOS |
+| **GitHub Actions** | [All 7 jobs on `1324a15`](https://github.com/SPIRAL-EDWIN/PATT-pdf/actions/runs/43563359239) and [all 9 jobs on PR #1 at `22360fa`](https://github.com/SPIRAL-EDWIN/PATT-pdf/actions/runs/47244178591) passed. The latter covers Windows Server 2025 x64 (Python 3.12 with and without OCR), Linux x64/arm64 and macOS Intel/arm64. [Latest runs](https://github.com/SPIRAL-EDWIN/PATT-pdf/actions/workflows/tests.yml) |
 | **Windows** | Windows 11 x64, native PowerShell, CPython 3.12.13, OCR on and off. See the local candidate results below. |
 
-**Not verified:** Intel Macs; a Mac without Homebrew (the installer would install Homebrew after asking); Fedora, Arch and openSUSE packages; Python 3.11 for this version; a download of a Tesseract bottle through the mirror (it was already installed); scanned pages and the OCR path on real documents; long documents end to end; any language pair other than English → Simplified Chinese.
+**Coverage limits.** Intel macOS was tested in CI with system dependencies already installed. Installing Homebrew on a fresh Mac, the Fedora, Arch and openSUSE packages, and downloading Tesseract through the mirror remain unverified. The real-document tests do not establish end-to-end quality on long documents or scanned pages. Only English to Simplified Chinese is supported.
 
-**What changed in 0.4.4 compared with the code checked on macOS (`d7be60a`, 0.4.3.dev0):** the layout engine (`patt-0.4-e3`, §0-R6): labels next to text that follows a curve, place names set in two centred lines, numbered legends; the showcase images; documentation. The installer is unchanged.
+The [Windows contribution](https://github.com/SPIRAL-EDWIN/PATT-pdf/pull/1) added a PowerShell installer and improved recovery of interrupted writes. The Bash installer and layout engine (`patt-0.4-e3`) are unchanged from `1324a15`. The QA report now explains the limits above. The checks and their thresholds are unchanged.
 
 ## Windows native candidate (2026-12-03)
 
@@ -54,7 +56,7 @@ The tests used synthetic documents and offline translation. The public corpus wa
 
 ## 0-R6. macOS check of d7be60a (v0.4.3.dev0): not pushed; two findings on the map page (2026-11-14)
 
-**Run (Codex, the user's Mac, commit `d7be60a`).** F1–F4, F7 and F9 passed (full suite 482 passed / 3 skipped; both installer paths; offline two-file run; public-content scan). **F5 and F8 failed, so nothing was pushed**; the public `main` is still `703efcd`. Report private.
+**Run (Codex, the user's Mac, commit `d7be60a`).** F1–F4, F7 and F9 passed (full suite 482 passed / 3 skipped; both installer paths; offline two-file run; public-content scan). **F5 and F8 failed, so nothing was pushed** in that round. The public `main` at the time was `703efcd`. Report private.
 
 | Finding | Cause | Change in 0.4.4 (engine `patt-0.4-e3`) | Test |
 |---|---|---|---|
@@ -203,7 +205,9 @@ Totals: 2 pass, 5 review, 7 fail. The twelve pages of §0-P are among them; comp
 
 **Not verified by this run:** macOS; scanned pages and OCR paths on real documents; documents longer than a few pages end to end; other DeepL plans; any language pair other than EN→ZH.
 
-## 0-WIN. Windows: status and handover notes for the Windows collaborator
+## 0-WIN. Historical Windows handover (v0.3.8)
+
+The December 2026 native tests and PR #1 supersede these notes.
 
 | Item | State |
 |---|---|
@@ -655,7 +659,9 @@ The jobs use Python 3.10–3.13, both with Tesseract and with verified absence, 
 * The packaged example glossary (`src/patt_pdf/data/*.tsv`) was removed; pass your own TSV with `--glossary`.
 * v0.2 notes still apply: `estimate`/`render` need `--backend`, statuses replace `pass`, and v0.1 TM lines need `tm adopt-legacy`.
 
-## 8. Next priorities
+## 8. Historical priorities
+
+This list records the original plans. Some items have since shipped. No further work is scheduled.
 
 1. macOS and Windows verification (Codex), from the published candidate or a verified archive.
 2. An openly licensed real-PDF regression corpus, including underlined headings and links.

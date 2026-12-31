@@ -2,7 +2,7 @@
 
 [README](../README.zh-CN.md) · [English](INSTALL.md)
 
-PATT-PDF 只有一种安装：完整安装（Python 包、OpenCV、带英文数据的 Tesseract、Noto CJK 字体）。需要 Python 3.10 或更新版本。
+PATT-PDF 需要 Python 3.10 或更新版本。两种安装器都会安装 OpenCV。macOS 和 Linux 脚本默认还会安装系统字体和 OCR 组件，Windows 需要另行准备。
 
 ## Windows 11 x64
 
@@ -12,13 +12,32 @@ PATT-PDF 只有一种安装：完整安装（Python 包、OpenCV、带英文数�
 powershell -NoProfile -Command "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/SPIRAL-EDWIN/PATT-pdf/main/install.ps1)))"
 ```
 
-重复运行同一条命令即可从 main 升级。也可以从本地检出目录运行 `.\install.ps1`，并传入下方参数。远程卸载使用同一入口：
+### 准备字体并检查安装
+
+请为当前用户安装以下四款静态字体，或将四个文件保存在同一个文件夹（如 `$HOME\PATT-fonts`）中。保留原始文件名。
+
+- [Noto Sans CJK SC](https://github.com/notofonts/noto-cjk/tree/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans/OTF/SimplifiedChinese) · `NotoSansCJKsc-Regular.otf` 和 `NotoSansCJKsc-Bold.otf`
+- [Noto Serif CJK SC](https://github.com/notofonts/noto-cjk/tree/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Serif/OTF/SimplifiedChinese) · `NotoSerifCJKsc-Regular.otf` 和 `NotoSerifCJKsc-Bold.otf`
+
+处理扫描件和轮廓文字还需要安装带英文识别数据的 [Tesseract](https://github.com/UB-Mannheim/tesseract/wiki)。如果安装器提示缺少组件，补齐后运行下面的检查。已经为当前用户安装字体时，跳过第一行。
+
+```powershell
+$env:PATT_PDF_FONT_SOURCE = "$HOME\PATT-fonts"
+$patt = "$env:LOCALAPPDATA\PATT-PDF-App\patt-pdf.cmd"
+& $patt fonts
+& $patt doctor
+```
+
+使用 DeepL 时，将 API 密钥复制到剪贴板，在同一个 PowerShell 窗口运行 `Get-Clipboard | & $patt key save`。密钥会保存到当前用户的配置目录。详见[费用与隐私说明](REFERENCE.md#deepl-key-cost-and-privacy)。
+
+### 升级与卸载
+
+重复运行安装命令即可从 main 升级。也可以从本地源码目录运行 `.\install.ps1`，并传入下方参数。要卸载默认目录中的程序，可以在任意目录执行以下命令。
 
 ```powershell
 powershell -NoProfile -Command "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/SPIRAL-EDWIN/PATT-pdf/main/install.ps1))) -Uninstall"
 ```
 
-- **字体**：将四个静态 Noto Sans/Serif CJK SC OTF 文件（常规、粗体）放在 `PATT_PDF_FONT_SOURCE` 指定的目录，或为当前用户安装字体。安装器调用 `fonts` 准备应用字体缓存。
 - **OCR**：配置含 `eng` 数据的 Tesseract。可以将其加入当前会话的 PATH，或把 `PATT_PDF_TESSERACT` 设为可执行文件的完整路径。
 - **自定义目录**：用 `-InstallDir D:\Apps\patt` 选择专用目录，以该目录下的 `patt-pdf.cmd` 启动。文档和工作数据请保存在安装器管理的环境之外。
 - **升级与卸载**：从新版本源码用相同目录再运行安装器即可升级。卸载默认安装用 `.\install.ps1 -Uninstall`，自定义目录还需带上原来的 `-InstallDir`。 升级后新启动的命令使用新环境，正在处理 PDF 的任务继续使用旧环境。如果旧环境仍被占用，安装器会提示并在下次升级或卸载时重试清理。卸载前请先结束所有 PDF 任务。
@@ -33,7 +52,7 @@ curl -fsSL https://raw.githubusercontent.com/SPIRAL-EDWIN/PATT-pdf/main/install.
 脚本会在执行每一步之前先打印出来，最后运行 `patt-pdf doctor`，让你立刻看到安装是否完整。它依次完成：
 
 1. **系统组件**：Noto Sans/Serif CJK SC 字体、带英文数据的 Tesseract，以及（找不到时）Python ≥ 3.10。macOS 上这些通过 **Homebrew** 安装：如果尚未安装 Homebrew，脚本会明确说明并征得你同意后，才运行 Homebrew 官方安装程序（需要管理员密码，并会安装 Xcode 命令行工具）。Linux 上通过 `sudo` 调用 `apt-get`（Debian/Ubuntu）、`dnf`（Fedora/RHEL）、`pacman`（Arch）或 `zypper`（openSUSE），可能会要求输入密码。
-2. **PATT-PDF 本体**，连同 OpenCV、PyMuPDF、NumPy 和 fontTools，装进独立的虚拟环境 `~/.local/share/patt-pdf/venv`，不会写入系统 Python。
+2. **PATT-PDF 本体**，连同 OpenCV、PyMuPDF、NumPy、fontTools 和 Pillow，装进独立的虚拟环境 `~/.local/share/patt-pdf/venv`，不会写入系统 Python。
 3. **命令** `~/.local/bin/patt-pdf`；如果该目录不在 `PATH` 中，脚本会询问是否在 shell 启动文件里加一行（或把这一行打印出来由你自行添加）。
 4. `patt-pdf fonts` 与 `patt-pdf doctor`。
 
@@ -67,7 +86,7 @@ less install.sh
 bash install.sh            # 选项：--help、--ref v0.x.y、--mirror cn|official、--no-uv、--no-system、--yes、--uninstall
 ```
 
-重新运行脚本即为升级；`bash install.sh --uninstall`（或 `curl … | bash -s -- --uninstall`）会删除虚拟环境和命令链接，不动系统软件包、字体和你的数据。`--no-system` 跳过第 1 步，适合自己安装字体、Tesseract 和 Python 的情况；`--ref` 安装指定标签或提交而不是 `main`。包含系统组件的完整安装已在一台装有 Homebrew 的 Apple Silicon Mac 上跑通；CI 在预备好系统依赖的环境中检查安装流程。尚未验证：没有 Homebrew 的 Mac、Intel Mac，以及 Fedora、Arch、openSUSE 的系统软件包（见[平台状态](STATUS.md)）。该脚本不适用于 Windows。
+重新运行脚本即可升级。`bash install.sh --uninstall`（或 `curl … | bash -s -- --uninstall`）会删除虚拟环境和命令链接，不动系统软件包、字体和你的数据。`--no-system` 跳过第 1 步，适合自己安装字体、Tesseract 和 Python 的情况；`--ref` 安装指定标签或提交而不是 `main`。包含系统组件的完整安装已在一台装有 Homebrew 的 Apple Silicon Mac 上跑通；CI 在预备好系统依赖的环境中检查安装流程。CI 覆盖 Intel Mac。在全新 Mac 上安装 Homebrew 的流程和 Fedora、Arch、openSUSE 的系统软件包尚未验证（见[平台状态](STATUS.md)）。该脚本不适用于 Windows。
 
 ## 手动安装
 
