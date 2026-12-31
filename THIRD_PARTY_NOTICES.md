@@ -13,8 +13,8 @@ checked before a public release.
 | PyMuPDF (+ bundled MuPDF) | 1.28.2 | **AGPL-3.0** or Artifex commercial licence (dual) | Main reason the project is AGPL-3.0-or-later. If you modify PATT-PDF and let others use it over a network, AGPL section 13 may require offering them the source; the alternative is a commercial MuPDF licence. How this applies to a given deployment is a legal question. |
 | numpy | 2.2.6 | BSD-3-Clause | |
 | fontTools | 4.65.0 | MIT | |
-| opencv-python-headless *(optional, `[ocr]`)* | 5.0.0.93 | Apache-2.0 | Wheels bundle third-party libraries (FFmpeg etc.) under their own licences — *to review* if redistributing binaries. |
-| Pillow *(dev; used by `compare`)* | 12.3.0 | MIT-CMU | |
+| opencv-python-headless | 5.0.0.93 | Apache-2.0 | Wheels bundle third-party libraries (FFmpeg etc.) under their own licences — *to review* if redistributing binaries. |
+| Pillow | 12.3.0 | MIT-CMU | Used by `patt-pdf compare`. |
 | pytest, pyflakes *(dev only)* | — | MIT | Not needed at runtime. |
 
 ## External programs (not installed by pip)

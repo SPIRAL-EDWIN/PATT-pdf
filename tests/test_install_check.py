@@ -198,3 +198,9 @@ def test_real_install_into_a_fresh_venv(tmp_path):
     r = subprocess.run([str(py), "-c", "import patt_pdf; print(patt_pdf.__version__)"],
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert r.returncode == 0 and r.stdout.strip(), r.stderr
+    # The report recommends compare even when the user installed no development extras.
+    r = subprocess.run([str(py), "-c", "from importlib.metadata import requires; "
+                        "print(*requires('patt-pdf'), sep='\\n')"],
+                       capture_output=True, encoding="utf-8", timeout=60, check=True)
+    assert any(line.lower().startswith("pillow") and ";" not in line
+               for line in r.stdout.splitlines()), r.stdout
