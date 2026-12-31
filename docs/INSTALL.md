@@ -4,6 +4,31 @@
 
 PATT-PDF has one kind of install: the complete one (Python package, OpenCV, Tesseract with English data, Noto CJK fonts). Python 3.10 or newer is required.
 
+## Windows 11 x64
+
+Run this line from any PowerShell directory with x64 Python 3.10 or later (tested with 3.12). The installer downloads the source archive directly from GitHub.
+
+```powershell
+powershell -NoProfile -Command "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/SPIRAL-EDWIN/PATT-pdf/main/install.ps1)))"
+```
+
+Repeat the command to upgrade from main. From a local checkout, run `.\install.ps1` to install that checkout with the options below. To uninstall from any directory, run:
+
+```powershell
+powershell -NoProfile -Command "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/SPIRAL-EDWIN/PATT-pdf/main/install.ps1))) -Uninstall"
+```
+
+Use `-InstallDir "D:\Apps\patt"` for a custom, dedicated folder. Launch its `patt-pdf.cmd` by full path from any working directory. To upgrade, run the same installer from the new checkout with the same installation directory. It builds a fresh environment before replacing the launcher. Running PDF jobs keep their original environment. If Windows holds it open, cleanup is retried on the next upgrade or uninstall. Close all PDF jobs before uninstalling. For an offline install, set `PIP_NO_INDEX=1` and point `PIP_FIND_LINKS` to a wheel directory containing setuptools and all runtime dependencies for your Python and architecture.
+
+```powershell
+.\install.ps1 -Uninstall                       # default installation
+.\install.ps1 -Uninstall -InstallDir D:\Apps\patt  # custom installation
+```
+
+Keep project files outside the installer-managed `env-*` directories. Uninstall removes the active managed environment and launcher. Documents, job state, user configuration and font caches have their own locations. The installer uses the current process's PATH and execution policy, and requires no administrator access.
+
+For Chinese rendering, provide the four static Noto Sans/Serif CJK SC faces (regular and bold) in `PATT_PDF_FONT_SOURCE`, or install them for your user. The installer runs `fonts` to prepare the application's font cache. For OCR, provide Tesseract with English data on PATH, or set `PATT_PDF_TESSERACT` to the executable. `doctor` reports missing components and long-path settings. Exit 0 means ready, 2 means installed with diagnostic warnings, and 1 means the operation failed. If pip reports WinError 3 in a deeply nested build directory, use a short installation path and set TEMP and TMP to an existing short writable directory for the current PowerShell session.
+
 ## One-line install (macOS and Linux)
 
 ```bash
@@ -77,7 +102,7 @@ patt-pdf doctor
 <details>
 <summary><b>Windows</b></summary>
 
-> Windows is developed and tested by a Windows collaborator; this version has **not** been verified on Windows. The steps below are kept for reference.
+> For a managed installation, use the PowerShell procedure above. The steps below install into a virtual environment you manage yourself.
 
 Install the static SC OTF fonts from [Noto CJK releases](https://github.com/notofonts/noto-cjk/releases) for your user, or keep them in a folder and set `PATT_PDF_FONT_SOURCE`. Install the [Tesseract build](https://github.com/UB-Mannheim/tesseract/wiki) with English data as part of the standard setup. In PowerShell:
 

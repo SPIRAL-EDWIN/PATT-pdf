@@ -22,6 +22,7 @@ import platform
 import re
 import shutil
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 
 WINDOWS_MAX_PATH = 260          # classic MAX_PATH incl. terminating NUL
@@ -356,3 +357,17 @@ def extended_path(path: str | os.PathLike) -> str:
     if p.startswith("\\\\"):
         return "\\\\?\\UNC\\" + p[2:]
     return p
+
+
+@contextmanager
+def exclusive_writer(lock_path: Path):
+    """Serialize writers across processes. Closing the handle also releases a crashed writer's lock."""
+    with lock_path.open("a+b") as lock:
+        if os.name == "nt":
+            import msvcrt
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        yield

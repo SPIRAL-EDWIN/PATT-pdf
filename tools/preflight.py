@@ -271,6 +271,8 @@ def main(argv=None) -> int:
         print("PATT-PDF preflight (no patt_pdf import; changes nothing)")
         print(f"  python {f.get('python', '?')}  strategy {f.get('strategy', '?')}  locale-text {f.get('locale_text_encoding', '?')}"
               f"  fs {f.get('fs_encoding', '?')}  utf8_mode {f.get('utf8_mode', '?')}")
+        if a.private_details:
+            print(f"  PRIVATE interpreter: {res['python']}")
         for k, v in res["checks"].items():
             print(f"  {k:30s} {v}")
         for p in res["pth"]:

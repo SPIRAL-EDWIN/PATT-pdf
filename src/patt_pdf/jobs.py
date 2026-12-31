@@ -191,7 +191,7 @@ def atomic_write_text(path: Path, text: str) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8", errors="backslashreplace") as f:
             f.write(text)
-        os.replace(tmp, path)
+        replace_file(tmp, path)
     except BaseException:
         try:
             os.unlink(tmp)
@@ -223,7 +223,7 @@ def replace_file(tmp: str | os.PathLike, target: Path, retries: int = 3, delay: 
         pass
     code = getattr(last, "winerror", None) or getattr(last, "errno", None)
     raise PermissionError(f"cannot replace output {Path(target).name}: file is in use or read-only "
-                          f"(close it in your PDF viewer and re-run) [code {code}]") from None
+                          f"(close applications using the file and re-run) [code {code}]") from None
 
 
 # ======================================================================== plan validity

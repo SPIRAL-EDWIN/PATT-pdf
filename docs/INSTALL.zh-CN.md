@@ -4,6 +4,26 @@
 
 PATT-PDF 只有一种安装：完整安装（Python 包、OpenCV、带英文数据的 Tesseract、Noto CJK 字体）。需要 Python 3.10 或更新版本。
 
+## Windows 11 x64
+
+在任意 PowerShell 目录运行下面这一行。需要 x64 Python 3.10 或更高版本（已验证 3.12），无需 Git 或预先下载源码。
+
+```powershell
+powershell -NoProfile -Command "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/SPIRAL-EDWIN/PATT-pdf/main/install.ps1)))"
+```
+
+重复运行同一条命令即可从 main 升级。也可以从本地检出目录运行 `.\install.ps1`，并传入下方参数。远程卸载使用同一入口：
+
+```powershell
+powershell -NoProfile -Command "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/SPIRAL-EDWIN/PATT-pdf/main/install.ps1))) -Uninstall"
+```
+
+- **字体**：将四个静态 Noto Sans/Serif CJK SC OTF 文件（常规、粗体）放在 `PATT_PDF_FONT_SOURCE` 指定的目录，或为当前用户安装字体。安装器调用 `fonts` 准备应用字体缓存。
+- **OCR**：配置含 `eng` 数据的 Tesseract。可以将其加入当前会话的 PATH，或把 `PATT_PDF_TESSERACT` 设为可执行文件的完整路径。
+- **自定义目录**：用 `-InstallDir D:\Apps\patt` 选择专用目录，以该目录下的 `patt-pdf.cmd` 启动。文档和工作数据请保存在安装器管理的环境之外。
+- **升级与卸载**：从新版本源码用相同目录再运行安装器即可升级。卸载默认安装用 `.\install.ps1 -Uninstall`，自定义目录还需带上原来的 `-InstallDir`。 升级后新启动的命令使用新环境，正在处理 PDF 的任务继续使用旧环境。如果旧环境仍被占用，安装器会提示并在下次升级或卸载时重试清理。卸载前请先结束所有 PDF 任务。
+- **退出码**：0 表示就绪；2 表示已安装且诊断有提醒（例如长路径关闭或 OCR 不可用）；1 表示操作失败。若 pip 在深层目录报 WinError 3，可为当前会话指定较短且可写的 TEMP、TMP 及安装目录。
+
 ## 一行命令安装（macOS 与 Linux）
 
 ```bash
@@ -77,7 +97,7 @@ patt-pdf doctor
 <details>
 <summary><b>Windows</b></summary>
 
-> Windows 由一位 Windows 协作者开发和测试；本版本**未在 Windows 上验证**。以下步骤仅供参考。
+> Windows 11 x64 可以在检出的项目目录运行 `.\install.ps1`。用 `-InstallDir` 指定目录，重新执行即可升级，用 `-Uninstall` 卸载。详见 [PowerShell 安装说明](#windows-11-x64)。以下为自行管理虚拟环境的安装方式。
 
 从 [Noto CJK releases](https://github.com/notofonts/noto-cjk/releases) 下载静态 SC OTF 字体并为当前用户安装，或放入文件夹后设置 `PATT_PDF_FONT_SOURCE`。标准安装还需安装带英文数据的 [Tesseract](https://github.com/UB-Mannheim/tesseract/wiki)。在 PowerShell 中运行：
 

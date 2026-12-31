@@ -26,6 +26,8 @@ import threading
 import time
 from pathlib import Path
 
+from .osenv import exclusive_writer
+
 LEGACY_PREFIX = "legacy:"
 
 
@@ -36,10 +38,10 @@ class TranslationMemory:
         self.overrides = dict(overrides or {})
         self.legacy_count: dict[str, int] = {}
         if self.path.exists():
-            with open(self.path, encoding="utf-8") as fh:
+            with self.path.open("rb") as fh:
                 for ln in fh:
                     try:
-                        r = json.loads(ln)
+                        r = json.loads(ln.decode("utf-8"))
                         src, tgt, origin = r["src"], r["tgt"], r.get("origin", "unknown")
                     except (ValueError, KeyError, TypeError):
                         continue                    # torn last line after a crash
@@ -60,12 +62,20 @@ class TranslationMemory:
         if ns.startswith(LEGACY_PREFIX):
             raise ValueError("cannot write into a legacy namespace")
         with self.lock:
-            self.entries[(ns, src)] = (tgt, origin)
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            with open(self.path, "a", encoding="utf-8") as f:
-                f.write(json.dumps({"v": 2, "ns": ns, "src": src, "tgt": tgt, "origin": origin, "ts": time.time()},
-                                   ensure_ascii=False) + "\n")
-                f.flush(); os.fsync(f.fileno())
+            record = json.dumps({"v": 2, "ns": ns, "src": src, "tgt": tgt, "origin": origin, "ts": time.time()},
+                                ensure_ascii=False).encode("utf-8")
+            lock_path = self.path.with_name(self.path.name + ".lock")
+            with exclusive_writer(lock_path), self.path.open("a+b") as f:
+                prefix = b""
+                if f.seek(0, os.SEEK_END):
+                    f.seek(-1, os.SEEK_END)
+                    if f.read(1) != b"\n":
+                        prefix = b"\n"  # isolate the last record if the previous writer stopped mid-line
+                f.write(prefix + record + b"\n")
+                f.flush()
+                os.fsync(f.fileno())
+            self.entries[(ns, src)] = (tgt, origin)
 
     def namespaces(self) -> dict[str, int]:
         out: dict[str, int] = {}

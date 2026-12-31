@@ -22,6 +22,13 @@ ROOT = Path(__file__).resolve().parents[1]
 PREFLIGHT = ROOT / "tools" / "preflight.py"
 
 
+def _purelib(py):
+    """Exchange a Unicode path without relying on the piped console encoding."""
+    probe = "import json, sysconfig; print(json.dumps(sysconfig.get_path('purelib')))"
+    result = subprocess.run([str(py), "-c", probe], capture_output=True, check=True, timeout=60)
+    return Path(json.loads(result.stdout))
+
+
 @pytest.fixture(scope="module")
 def fake_editable_env(tmp_path_factory):
     """A venv without pip plus a `.pth` line pointing to `<tmp>/源码 目录` which contains a stub
@@ -32,8 +39,7 @@ def fake_editable_env(tmp_path_factory):
     vdir = base / "venv"
     venv.EnvBuilder(with_pip=False, symlinks=(os.name != "nt")).create(vdir)
     py = vdir / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-    sp = subprocess.run([str(py), "-c", "import sysconfig; print(sysconfig.get_paths()['purelib'])"],
-                        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60).stdout.strip()
+    sp = _purelib(py)
     (Path(sp) / "__editable__.patt_pdf_stub-0.pth").write_bytes(str(src).encode("utf-8") + b"\n")
     return {"python": py, "site": Path(sp), "src": src}
 
@@ -99,8 +105,7 @@ def test_preflight_reports_a_healthy_regular_environment(tmp_path):
     """No .pth problem and patt_pdf importable -> exit 0, no recovery advice."""
     vdir = tmp_path / "venv"; venv.EnvBuilder(with_pip=False, symlinks=(os.name != "nt")).create(vdir)
     py = vdir / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-    sp = Path(subprocess.run([str(py), "-c", "import sysconfig; print(sysconfig.get_paths()['purelib'])"],
-                             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60).stdout.strip())
+    sp = _purelib(py)
     (sp / "patt_pdf").mkdir(); (sp / "patt_pdf" / "__init__.py").write_text("__version__ = 'stub'\n", encoding="utf-8")
     env = dict(os.environ); env.pop("PYTHONPATH", None)
     rc, res = _preflight(py, env)
@@ -162,8 +167,7 @@ def private_env(tmp_path_factory):
     vdir = base / "secretuser_zq7" / "venv 环境"
     venv.EnvBuilder(with_pip=False, symlinks=(os.name != "nt")).create(vdir)
     py = vdir / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-    sp = subprocess.run([str(py), "-c", "import sysconfig; print(sysconfig.get_paths()['purelib'])"],
-                        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60).stdout.strip()
+    sp = _purelib(py)
     (Path(sp) / "__editable__.patt_pdf_stub-0.pth").write_bytes(str(src).encode("utf-8") + b"\n")
     return {"python": py, "src": src}
 

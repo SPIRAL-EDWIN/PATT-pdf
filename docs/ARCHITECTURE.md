@@ -56,9 +56,10 @@ Planning, typesetting, QA and budgeting are the same code on every system. A pla
 | Text encoding | all I/O names `encoding="utf-8"`; `tests/test_encoding.py` | same | same | same; console code page handled in `cli._safe_console` |
 | Paths in messages | `osenv.redact` | POSIX | POSIX | raw, escaped, `/`, `\\?\`, UNC |
 | Atomic replace / locks | `jobs.replace_file` | open files replaceable | open files replaceable | sharing violations → retry, then clear error, old file kept |
+| TM append lock | `osenv.exclusive_writer` | flock | flock | msvcrt byte-range lock |
 | Fonts | `osenv.font_search_dirs` | XDG, `~/.fonts`, `/usr/share/fonts` | `~/Library/Fonts`, `/Library/Fonts`, Homebrew | `%LOCALAPPDATA%\Microsoft\Windows\Fonts`, `%WINDIR%\Fonts` |
 | Tesseract | `osenv.find_tesseract` | `PATH` | `PATH`, Homebrew | `PATH`, `%ProgramFiles%`, `%LOCALAPPDATA%` |
 | Key file privacy | `backends.save_deepl_key` | 0600 / 0700 | 0600 / 0700 | inherited NTFS ACL of `%APPDATA%\patt-pdf` |
 | Long paths | `osenv.long_path_problem` | — | — | diagnosis when `LongPathsEnabled` is off |
 
-**Packaging path (not implemented):** today PATT-PDF is a Python package; `pip` chooses compatible wheels for the OS and CPU. Possible later steps, in order: published wheels/sdist on PyPI; a `pipx`/`uv tool` install recipe; optional helper that *suggests* (never silently downloads) fonts and Tesseract with source, licence and checksum; per-platform bundles or a GUI. An install script that detects OS and CPU (as some CLI tools do) is only a candidate; nothing of this is claimed until built and verified on real systems.
+**Installation.** The PowerShell installer on Windows x64 and the shell installer on Linux and macOS install the same Python package into a private environment. pip selects the dependency wheels for that Python version and architecture. See [installation](INSTALL.md).
