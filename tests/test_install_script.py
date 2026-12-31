@@ -610,3 +610,22 @@ def test_windows_installer_preserves_unmanaged_directory(tmp_path, mode):
     assert result.returncode == 1
     assert b"Unmanaged directory" in result.stderr
     assert list(prefix.iterdir()) == [sentinel] and sentinel.read_bytes() == b"keep"
+
+
+@pytest.mark.skipif(os.name != "nt", reason="native Windows installer")
+def test_windows_uninstall_resumes_after_environment_was_removed(tmp_path):
+    # An interruption can leave a valid launcher after its environment is gone.
+    prefix = tmp_path / "patt app"
+    prefix.mkdir()
+    (prefix / ".patt-install").write_bytes(b"PATT-PDF Windows installer v1")
+    name = "env-" + "a" * 32
+    launcher = prefix / "patt-pdf.cmd"
+    launcher.write_bytes(f'@"%~dp0{name}\\Scripts\\patt-pdf.exe" %*\r\n'.encode("ascii"))
+    sentinel = prefix / "user.txt"
+    sentinel.write_bytes(b"keep")
+
+    result = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-File",
+                             str(ROOT / "install.ps1"), "-InstallDir", str(prefix), "-Uninstall"],
+                            capture_output=True, timeout=60)
+    assert result.returncode == 0, result.stderr
+    assert list(prefix.iterdir()) == [sentinel] and sentinel.read_bytes() == b"keep"

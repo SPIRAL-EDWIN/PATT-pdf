@@ -129,7 +129,10 @@ try {
         if ($Uninstall) {
             Remove-RetiredEnvironments $old
             if ($old) {
-                Remove-Environment $old
+                # A previous uninstall may have stopped just before deleting the launcher.
+                if ((Test-Path -LiteralPath $old) -or (Test-Path -LiteralPath "$old.retired")) {
+                    Remove-Environment $old
+                }
                 Remove-Item -LiteralPath $launcher
             }
         } else {
