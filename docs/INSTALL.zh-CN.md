@@ -45,6 +45,8 @@ powershell -NoProfile -Command "& ([scriptblock]::Create((irm https://raw.github
 
 ## 一行命令安装（macOS 与 Linux）
 
+在 Intel Mac 上，[Homebrew 没有提供 Tesseract 预编译包](https://formulae.brew.sh/formula/tesseract)，从源码编译可能耗时很长。如果已备好 Python、字体和带英文识别数据的 Tesseract，可在下面命令末尾的 `bash` 后追加 `-s -- --no-system`。Intel CI 使用单独安装的 conda-forge 版 Tesseract。
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/SPIRAL-EDWIN/PATT-pdf/main/install.sh | bash
 ```

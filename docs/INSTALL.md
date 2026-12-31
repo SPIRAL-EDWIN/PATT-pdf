@@ -51,6 +51,8 @@ The installer runs `fonts` to prepare the font cache. For OCR, put Tesseract on 
 
 ## One-line install (macOS and Linux)
 
+On Intel Macs, [Homebrew has no prebuilt Tesseract package](https://formulae.brew.sh/formula/tesseract). Building from source can take a long time. If you already have Python, the fonts and Tesseract with English data, append `-s -- --no-system` after `bash` below. Intel CI uses a separate conda-forge installation of Tesseract.
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/SPIRAL-EDWIN/PATT-pdf/main/install.sh | bash
 ```

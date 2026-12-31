@@ -107,8 +107,23 @@ jobs:
         if: matrix.ocr && runner.os == 'Linux'
         run: sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng
       - name: Tesseract (macOS)
-        if: matrix.ocr && runner.os == 'macOS'
+        if: matrix.ocr && runner.os == 'macOS' && matrix.os != 'macos-15-intel'
         run: brew install tesseract
+      # Homebrew no longer provides a macOS Intel bottle. Keep the full OCR test
+      # on x64 with a conda-forge binary isolated from the Python under test.
+      - name: Tesseract (macOS Intel)
+        if: matrix.ocr && matrix.os == 'macos-15-intel'
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o micromamba.tar.bz2 \
+            https://conda.anaconda.org/conda-forge/osx-64/micromamba-2.10.0-1.tar.bz2
+          echo '535116f6c9ef426f43ca9500615954951fc6f0664f98d43f0d20bc02d6ee8acf  micromamba.tar.bz2' | shasum -a 256 -c -
+          tar -xjf micromamba.tar.bz2 bin/micromamba
+          export MAMBA_ROOT_PREFIX="$RUNNER_TEMP/mamba"
+          bin/micromamba create --yes --no-rc --override-channels -c conda-forge \
+            --platform osx-64 --prefix "$RUNNER_TEMP/ocr" 'tesseract=5.5.6'
+          echo "PATT_PDF_TESSERACT=$RUNNER_TEMP/ocr/bin/tesseract" >> "$GITHUB_ENV"
+          echo "TESSDATA_PREFIX=$RUNNER_TEMP/ocr/share/tessdata/" >> "$GITHUB_ENV"
       - name: Tesseract (Windows)
         if: matrix.ocr && runner.os == 'Windows'
         shell: pwsh
