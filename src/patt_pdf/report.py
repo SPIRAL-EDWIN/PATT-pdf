@@ -46,10 +46,11 @@ def markdown(ws: Workspace, files: list[str]) -> str:
             by[p.get("status", "?")] = by.get(p.get("status", "?"), 0) + 1
     out = ["# PATT-PDF report", "",
            f"Files: {len(rows)} · pages: {tot} · " + " · ".join(f"{STATUS_TEXT.get(k, k)}: {v}" for k, v in sorted(by.items())), "",
-           "Statuses: **pass** = no automatic check found a problem; **needs review** = a human must look "
-           "(e.g. figures read by OCR, explicitly accepted limitations); **UNVERIFIED** = a needed check could not run; "
-           "**FAIL** = a known problem. Automatic QA does not prove a page is completely or correctly translated — "
-           "check renders by eye (`patt-pdf compare`).", "",
+           "**pass** means the automatic checks found no issue. **needs review** calls for a human check. "
+           "**UNVERIFIED** means a check could not run. **FAIL** indicates a known problem.", "",
+           "> **Check even pages marked pass.** A translation service can return a whole paragraph of "
+           "unchanged English without triggering a warning. Check for missing translations and verify "
+           "which item each amount belongs to against the original (`patt-pdf compare`).", "",
            "| File | Status | Pages (pass/review/unverified/fail) | Problems |", "|---|---|---|---|"]
     for r in rows:
         pages = r.get("pages", [])

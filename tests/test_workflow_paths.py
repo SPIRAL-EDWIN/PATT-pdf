@@ -48,6 +48,7 @@ def test_full_workflow_in_long_cjk_space_path(corpus, fonts_ready, tmp_path):
     rc, out = cli("report", src, "--state", st, "--out", tmp_path / "报告 report.md"); assert rc == 0, out
     rep = (tmp_path / "报告 report.md").read_text(encoding="utf-8")
     assert "segment-0" not in rep and str(tmp_path) not in rep                               # no local paths
+    assert "unchanged English" in rep and "patt-pdf compare" in rep
     rc, out = cli("compare", src, "--state", st, "--out", tmp_path / "对比 cmp", "--files", "t*"); assert rc == 0, out
     assert len(list((tmp_path / "对比 cmp").glob("*.png"))) >= 2
     rc, out = cli("publish", src, "--state", st, "--dest", pub); assert rc in (0, 2), out
